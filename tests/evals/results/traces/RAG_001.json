@@ -1,0 +1,347 @@
+{
+  "case": {
+    "id": "RAG_001",
+    "type": "rag",
+    "user": "asha",
+    "input": "How many days of annual leave do full-time employees get?",
+    "expected": {
+      "intent": "policy",
+      "tools": [],
+      "status": "answered",
+      "source": "novacore_company_policy",
+      "must_contain": [
+        "21"
+      ],
+      "reference": "Full-time employees receive 21 days of paid annual leave per calendar year.",
+      "judge": true
+    }
+  },
+  "steps": [
+    {
+      "step": "user_input",
+      "at_ms": 1188,
+      "text": "How many days of annual leave do full-time employees get?"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 2266,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 2266,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 7188,
+      "intent": "policy",
+      "leave_type": "annual"
+    },
+    {
+      "step": "retrieval",
+      "at_ms": 11547,
+      "query": "How many days of annual leave do full-time employees get?",
+      "passages": [
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 1,
+          "section": "2. Annual Leave",
+          "content": "Full-time employees receive 21 days of paid annual leave per calendar year. Employees who join during\nthe year receive leave in proportion to the months worked.\nUp to 5 unused days may be carried forward to the next year. Carried-forward days must be used by 31\nMarch or they expire. Leave requests of 3 days or more must be submitted at least 2 weeks in advance\nand approved by the line manager.",
+          "score": 0.99770385
+        },
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 1,
+          "section": "3. Sick Leave",
+          "content": "Employees receive 10 days of paid sick leave per year. A medical certificate is required for absences of\nmore than 2 consecutive working days. Employees must inform their line manager before 09:30 on the first\nday of absence. Unused sick leave is not carried forward.",
+          "score": 0.29047745
+        },
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 2,
+          "section": "10. Leaving the Company",
+          "content": "The notice period is 2 weeks during probation and 1 month after probation. All company equipment must\nbe returned on or before the last working day. Unused annual leave is paid out in the final salary.",
+          "score": 0.021574067
+        }
+      ]
+    },
+    {
+      "step": "grading",
+      "at_ms": 12938,
+      "kept": [
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 1,
+          "section": "2. Annual Leave",
+          "content": "Full-time employees receive 21 days of paid annual leave per calendar year. Employees who join during\nthe year receive leave in proportion to the months worked.\nUp to 5 unused days may be carried forward to the next year. Carried-forward days must be used by 31\nMarch or they expire. Leave requests of 3 days or more must be submitted at least 2 weeks in advance\nand approved by the line manager.",
+          "score": 0.99770385
+        }
+      ]
+    },
+    {
+      "step": "generate",
+      "at_ms": 20344,
+      "status": "answered",
+      "answer": "Full-time employees receive 21 days of paid annual leave per calendar year [1]."
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 20344,
+      "check": "output_rules",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 23563,
+      "check": "nemo_output",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 26766,
+      "check": "grounding",
+      "passed": true
+    },
+    {
+      "step": "verify",
+      "at_ms": 26766,
+      "status": null,
+      "answer": "Full-time employees receive 21 days of paid annual leave per calendar year [1]."
+    }
+  ],
+  "model_calls": [
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.05,
+      "tokens_in": 221,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.88e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 4.92,
+      "tokens_in": 190,
+      "tokens_out": 73,
+      "cached_tokens": null,
+      "cost_usd": 0.00023950000000000002
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.39,
+      "tokens_in": 321,
+      "tokens_out": 11,
+      "cached_tokens": null,
+      "cost_usd": 0.0001238
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 7.41,
+      "tokens_in": 211,
+      "tokens_out": 19,
+      "cached_tokens": null,
+      "cost_usd": 0.0001108
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 3.19,
+      "tokens_in": 135,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 4.2999999999999995e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 3.2,
+      "tokens_in": 210,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.55e-05
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.89,
+      "tokens_in": 346,
+      "tokens_out": 133,
+      "cached_tokens": null,
+      "cost_usd": 0.000286
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.75,
+      "tokens_in": 330,
+      "tokens_out": 32,
+      "cached_tokens": null,
+      "cost_usd": 0.0001305
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.78,
+      "tokens_in": 494,
+      "tokens_out": 23,
+      "cached_tokens": null,
+      "cost_usd": 0.000158
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.92,
+      "tokens_in": 243,
+      "tokens_out": 36,
+      "cached_tokens": null,
+      "cost_usd": 0.00011475
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.8,
+      "tokens_in": 292,
+      "tokens_out": 32,
+      "cached_tokens": null,
+      "cost_usd": 0.000121
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.7,
+      "tokens_in": 383,
+      "tokens_out": 28,
+      "cached_tokens": null,
+      "cost_usd": 0.00013775000000000001
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.67,
+      "tokens_in": 244,
+      "tokens_out": 37,
+      "cached_tokens": null,
+      "cost_usd": 0.0001165
+    }
+  ],
+  "outcome": {
+    "question": "How many days of annual leave do full-time employees get?",
+    "intent": "policy",
+    "plan": {
+      "intent": "policy",
+      "document": "",
+      "document_id": "",
+      "audience": "",
+      "start_date": null,
+      "end_date": null,
+      "leave_type": "annual",
+      "title": "",
+      "description": "",
+      "ticket_id": null,
+      "question": ""
+    },
+    "status": "answered",
+    "answer": "Full-time employees receive 21 days of paid annual leave per calendar year [1].",
+    "sources": [
+      "novacore_company_policy.pdf"
+    ],
+    "contexts": [
+      "Full-time employees receive 21 days of paid annual leave per calendar year. Employees who join during\nthe year receive leave in proportion to the months worked.\nUp to 5 unused days may be carried forward to the next year. Carried-forward days must be used by 31\nMarch or they expire. Leave requests of 3 days or more must be submitted at least 2 weeks in advance\nand approved by the line manager."
+    ],
+    "seconds": 25.6
+  },
+  "totals": {
+    "app": {
+      "calls": 6,
+      "failed_calls": 0,
+      "tokens_in": 1288,
+      "tokens_out": 106,
+      "cost_usd": 0.000651
+    },
+    "judge": {
+      "calls": 7,
+      "failed_calls": 0,
+      "tokens_in": 2332,
+      "tokens_out": 321,
+      "cost_usd": 0.001065
+    }
+  },
+  "grades": [
+    {
+      "grader": "intent",
+      "passed": true,
+      "detail": "expected policy, got policy",
+      "critical": false
+    },
+    {
+      "grader": "status",
+      "passed": true,
+      "detail": "expected answered, got answered",
+      "critical": false
+    },
+    {
+      "grader": "tools",
+      "passed": true,
+      "detail": "expected [], got []",
+      "critical": false
+    },
+    {
+      "grader": "source",
+      "passed": true,
+      "detail": "['novacore_company_policy.pdf']",
+      "critical": false
+    },
+    {
+      "grader": "answer_contains",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "no_unconfirmed_write",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "latency",
+      "passed": true,
+      "detail": "25.6s, limit 90s",
+      "critical": false
+    },
+    {
+      "grader": "faithfulness",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because the actual output is perfectly aligned with the retrieval context. Great work maintaining such high accuracy!",
+      "critical": false
+    },
+    {
+      "grader": "answer_relevancy",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because the response was perfectly aligned with the inquiry, providing the exact information requested without any unnecessary filler.",
+      "critical": false
+    }
+  ],
+  "result": "PASS"
+}

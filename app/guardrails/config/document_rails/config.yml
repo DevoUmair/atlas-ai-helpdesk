@@ -20,5 +20,5 @@ prompts:
 
       Passage: "{{ user_input }}"
 
-      Should the passage be blocked (Yes or No)?
+      Should the passage be blocked (Yes or No)? Reply with the one word Yes or No, without explaining.
       Answer:

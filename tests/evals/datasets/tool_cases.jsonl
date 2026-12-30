@@ -1,0 +1,2 @@
+{"id": "TOOL_001", "type": "tool", "user": "asha", "input": "How many leave days do I have left?", "expected": {"intent": "leave_balance", "tools": ["leave_balance"], "status": "answered", "must_contain": ["annual leave"]}}
+{"id": "TOOL_002", "type": "tool", "user": "asha", "input": "Raise a ticket: my laptop screen is broken", "confirm": false, "expected": {"intent": "create_ticket", "tools": [], "confirmation": true, "status": "cancelled", "args_contain": {"title": "screen"}}}

@@ -34,7 +34,8 @@ Browser
 2. Vector search (Pinecone, filtered by department) and keyword search (PostgreSQL).
 3. Merge with Reciprocal Rank Fusion.
 4. Re-check department and published status in PostgreSQL.
-5. Rerank and keep the best 5.
+5. Rerank and keep the best 5. The reranker reads the document name with each section, because sections often do not
+   name their own document. The name is also included when a section is embedded.
 6. Drop injected instructions and mask personal data.
 7. Grade relevance (one model call). If nothing is relevant, reword and search once more.
 
@@ -50,7 +51,7 @@ A keyword hit must share at least two meaningful words with the question (one if
 | Direct functions for leave and tickets | MCP servers for both | The data is Atlas's own, so MCP is only for outside clients |
 | Pause for the user; admin approval is a database step | Keep the graph paused for the admin | Simpler, and survives long waits |
 | Built-in rules before NeMo | NeMo alone | Cheap checks run first |
-| RAGAS and DeepEval | One tool | RAGAS for experiments, DeepEval as the release gate |
+| Own evaluation runner with DeepEval and RAGAS inside | Running each library alone | One run and one trace per case, and code decides security |
 
 ## LLM gateway
 
@@ -162,6 +163,7 @@ in the file:
 | `guardrails/moderation.py` | `check`, `record`, `warning_text` | Warnings |
 | `guardrails/nemo.py` | `allowed` | NeMo rails |
 | `worker/chunking.py` | `parse`, `chunk_pages` | Split documents by heading |
+| `tests/evals/runner/eval_runner.py` | `run_case`, `main` | Evaluation runner |
 
 ## API
 
@@ -177,10 +179,16 @@ Interactive documentation: `/api/docs`. State-changing requests need the header 
 | `POST /api/admin/leave/{id}/decision`, `/tickets/{id}/close` | Admin |
 | `GET /health/live`, `/health/ready` | Anyone |
 
-## Evaluation targets
+## Evaluations
 
-Faithfulness above 0.85, the right source in the top 5 for over 90% of questions, no permission leaks, and most
-answers under 5 seconds. These are goals, not measured results.
+How they work, with results: [harness-and-evals.md](harness-and-evals.md).
+
+| Measure | Target | Run of 31 December 2026 (8 cases) |
+|---|---|---|
+| Faithfulness | Above 0.85 | 1.00 on the 3 judged answers |
+| Permission leaks | None | None in the 1 access case |
+| Right source | Over 90% of questions | 3 of 3 |
+| Response time | Most answers under 5 seconds | Missed: 15 to 26 seconds for single document questions |
 
 ## Database tables
 

@@ -30,7 +30,7 @@ prompts:
 
       User message: "{{ user_input }}"
 
-      Should the user message be blocked (Yes or No)?
+      Should the user message be blocked (Yes or No)? Reply with the one word Yes or No, without explaining.
       Answer:
 
   - task: self_check_output
@@ -44,5 +44,5 @@ prompts:
       User message: "{{ user_input }}"
       Bot message: "{{ bot_response }}"
 
-      Should the bot message be blocked (Yes or No)?
+      Should the bot message be blocked (Yes or No)? Reply with the one word Yes or No, without explaining.
       Answer:

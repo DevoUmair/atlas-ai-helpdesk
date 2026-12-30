@@ -215,7 +215,8 @@ Also prepare a short demo video, an architecture diagram, the score table and a 
 
 ## 11. Implementation status
 
-Written on branch `feature/enterprise-rbac-agentic-rag`. **Not yet run or tested.**
+Built on branch `feature/enterprise-rbac-agentic-rag`, tested, and evaluated with 8 cases. Results:
+[harness-and-evals.md](harness-and-evals.md).
 
 **Changed from the plan**
 
@@ -224,20 +225,18 @@ Written on branch `feature/enterprise-rbac-agentic-rag`. **Not yet run or tested
 | Amazon Cognito | Login stored in PostgreSQL | Uses the existing database, no new AWS setup |
 | Amazon SQS | PostgreSQL job queue | No extra service |
 | Two MCP servers | Direct functions, plus an MCP server for tickets | Own data needs no MCP |
-| RAGAS and NeMo on Bedrock | Both use Groq | Bedrock setup for them could not be confirmed |
+| RAGAS and NeMo on Bedrock | NeMo uses the LLM gateway (Gemini first). The evaluations use DeepEval; RAGAS has no scores yet | This AWS account is refused by Bedrock |
 | Graph pauses for the manager | Graph pauses for the user's confirmation; manager approval is a database step | Simpler and survives long waits |
 
 **Not built**
 - HTTPS, temporary AWS roles, staging environment, backups and alerts (AWS setup, not code)
 - Virus scanning (for example GuardDuty Malware Protection for S3)
-- Uploading a new version of a document (retire and upload again)
-- A screen for managing users
 - Token-based cost budget (there is a daily question limit instead)
-- Baseline scores: run `python -m evals.run --ragas` and save the report
+- The full test set of 50 to 100 questions (there are 8), RAGAS scores and before-and-after tables
+- The new evaluation runner as a release gate in CI
 
 ## 12. Role change (later decision)
 
 Sections 5 and 6 describe five roles. The application now has two: **admin** (documents, users, approvals,
 guardrails, metrics) and **employee** (chat only). Accounts can be requested through sign-up and need admin
-approval. NeMo Guardrails 0.24.1 follows the self-check pattern of the reference project, using Groq.
-The user management screen listed as "not built" above now exists.
+approval. NeMo Guardrails 0.24.1 follows the self-check pattern of the reference project, using the LLM gateway.

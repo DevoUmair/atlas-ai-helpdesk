@@ -1,0 +1,495 @@
+{
+  "case": {
+    "id": "MULTI_001",
+    "type": "multi_turn",
+    "user": "asha",
+    "turns": [
+      "How do I claim travel expenses?",
+      "How many days do I have to submit it?"
+    ],
+    "expected": {
+      "intent": "policy",
+      "tools": [],
+      "status": "answered",
+      "source": "travel_guide",
+      "must_contain": [
+        "30"
+      ],
+      "reference": "Expense claims must be submitted with receipts within 30 days of the trip.",
+      "judge": true
+    }
+  },
+  "steps": [
+    {
+      "step": "user_input",
+      "at_ms": 1094,
+      "text": "How do I claim travel expenses?"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 4781,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 4781,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 4781,
+      "intent": "policy",
+      "leave_type": "annual"
+    },
+    {
+      "step": "retrieval",
+      "at_ms": 13484,
+      "query": "How do I claim travel expenses?",
+      "passages": [
+        {
+          "title": "travel_guide.pdf",
+          "page": 1,
+          "section": "4. After the Trip",
+          "content": "Submit your expense claim within 30 days with receipts. Unused travel advances must\nbe returned within 7 days of coming back.",
+          "score": 0.86613256
+        },
+        {
+          "title": "travel_guide.pdf",
+          "page": 1,
+          "section": "3. Local Transport",
+          "content": "Use public transport or a shared ride where it is practical. Private car use is\nreimbursed at USD 0.30 per kilometre. Parking and toll receipts can be claimed.\nTraffic fines are never reimbursed.",
+          "score": 0.052327625
+        },
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 2,
+          "section": "8. Expenses",
+          "content": "Business expenses must be submitted within 30 days with a receipt. The daily meal limit during business\ntravel is USD 40. Any single purchase above USD 500 needs approval from the department head before it\nis made. Economy class is required for flights shorter than 6 hours.",
+          "score": 0.025613915
+        }
+      ]
+    },
+    {
+      "step": "grading",
+      "at_ms": 16219,
+      "kept": [
+        {
+          "title": "travel_guide.pdf",
+          "page": 1,
+          "section": "4. After the Trip",
+          "content": "Submit your expense claim within 30 days with receipts. Unused travel advances must\nbe returned within 7 days of coming back.",
+          "score": 0.86613256
+        }
+      ]
+    },
+    {
+      "step": "generate",
+      "at_ms": 18203,
+      "status": "answered",
+      "answer": "To claim travel expenses, you must submit your expense claim along with receipts within 30 days of the trip [1]."
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 18203,
+      "check": "output_rules",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 19063,
+      "check": "nemo_output",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 20328,
+      "check": "grounding",
+      "passed": true
+    },
+    {
+      "step": "verify",
+      "at_ms": 20344,
+      "status": null,
+      "answer": "To claim travel expenses, you must submit your expense claim along with receipts within 30 days of the trip [1]."
+    },
+    {
+      "step": "user_input",
+      "at_ms": 20344,
+      "text": "How many days do I have to submit it?"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 21141,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 21141,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 21141,
+      "intent": "policy",
+      "leave_type": "annual"
+    },
+    {
+      "step": "retrieval",
+      "at_ms": 26406,
+      "query": "How many days do I have to submit a travel expense claim?",
+      "passages": [
+        {
+          "title": "travel_guide.pdf",
+          "page": 1,
+          "section": "4. After the Trip",
+          "content": "Submit your expense claim within 30 days with receipts. Unused travel advances must\nbe returned within 7 days of coming back.",
+          "score": 0.9859904
+        },
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 2,
+          "section": "8. Expenses",
+          "content": "Business expenses must be submitted within 30 days with a receipt. The daily meal limit during business\ntravel is USD 40. Any single purchase above USD 500 needs approval from the department head before it\nis made. Economy class is required for flights shorter than 6 hours.",
+          "score": 0.6819386
+        }
+      ]
+    },
+    {
+      "step": "grading",
+      "at_ms": 27453,
+      "kept": [
+        {
+          "title": "travel_guide.pdf",
+          "page": 1,
+          "section": "4. After the Trip",
+          "content": "Submit your expense claim within 30 days with receipts. Unused travel advances must\nbe returned within 7 days of coming back.",
+          "score": 0.9859904
+        },
+        {
+          "title": "novacore_company_policy.pdf",
+          "page": 2,
+          "section": "8. Expenses",
+          "content": "Business expenses must be submitted within 30 days with a receipt. The daily meal limit during business\ntravel is USD 40. Any single purchase above USD 500 needs approval from the department head before it\nis made. Economy class is required for flights shorter than 6 hours.",
+          "score": 0.6819386
+        }
+      ]
+    },
+    {
+      "step": "generate",
+      "at_ms": 28531,
+      "status": "answered",
+      "answer": "You have 30 days to submit your expense claim [1], [2]."
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 28531,
+      "check": "output_rules",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 30422,
+      "check": "nemo_output",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 32156,
+      "check": "grounding",
+      "passed": true
+    },
+    {
+      "step": "verify",
+      "at_ms": 32156,
+      "status": null,
+      "answer": "You have 30 days to submit your expense claim [1], [2]."
+    }
+  ],
+  "model_calls": [
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 3.67,
+      "tokens_in": 215,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.7e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 2.72,
+      "tokens_in": 245,
+      "tokens_out": 11,
+      "cached_tokens": null,
+      "cost_usd": 0.000101
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.98,
+      "tokens_in": 137,
+      "tokens_out": 25,
+      "cached_tokens": null,
+      "cost_usd": 0.0001036
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 0.84,
+      "tokens_in": 135,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 4.2999999999999995e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.26,
+      "tokens_in": 148,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 4.6899999999999995e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 0.8,
+      "tokens_in": 218,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.79e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 0.73,
+      "tokens_in": 82,
+      "tokens_out": 13,
+      "cached_tokens": null,
+      "cost_usd": 5.7100000000000006e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.05,
+      "tokens_in": 193,
+      "tokens_out": 9,
+      "cached_tokens": null,
+      "cost_usd": 8.04e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.08,
+      "tokens_in": 262,
+      "tokens_out": 17,
+      "cached_tokens": null,
+      "cost_usd": 0.0001211
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.88,
+      "tokens_in": 130,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 4.15e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.73,
+      "tokens_in": 224,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.97e-05
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 1.22,
+      "tokens_in": 343,
+      "tokens_out": 124,
+      "cached_tokens": null,
+      "cost_usd": 0.00027174999999999996
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.51,
+      "tokens_in": 325,
+      "tokens_out": 27,
+      "cached_tokens": null,
+      "cost_usd": 0.00012175
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.77,
+      "tokens_in": 478,
+      "tokens_out": 28,
+      "cached_tokens": null,
+      "cost_usd": 0.0001615
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.48,
+      "tokens_in": 243,
+      "tokens_out": 32,
+      "cached_tokens": null,
+      "cost_usd": 0.00010875
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.75,
+      "tokens_in": 287,
+      "tokens_out": 27,
+      "cached_tokens": null,
+      "cost_usd": 0.00011224999999999999
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.8,
+      "tokens_in": 378,
+      "tokens_out": 28,
+      "cached_tokens": null,
+      "cost_usd": 0.0001365
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.86,
+      "tokens_in": 244,
+      "tokens_out": 39,
+      "cached_tokens": null,
+      "cost_usd": 0.0001195
+    }
+  ],
+  "outcome": {
+    "question": "How many days do I have to submit a travel expense claim?",
+    "intent": "policy",
+    "plan": {
+      "intent": "policy",
+      "document": "",
+      "document_id": "",
+      "audience": "",
+      "start_date": null,
+      "end_date": null,
+      "leave_type": "annual",
+      "title": "",
+      "description": "",
+      "ticket_id": null,
+      "question": ""
+    },
+    "status": "answered",
+    "answer": "You have 30 days to submit your expense claim [1], [2].",
+    "sources": [
+      "novacore_company_policy.pdf",
+      "travel_guide.pdf"
+    ],
+    "contexts": [
+      "Submit your expense claim within 30 days with receipts. Unused travel advances must\nbe returned within 7 days of coming back.",
+      "Business expenses must be submitted within 30 days with a receipt. The daily meal limit during business\ntravel is USD 40. Any single purchase above USD 500 needs approval from the department head before it\nis made. Economy class is required for flights shorter than 6 hours."
+    ],
+    "seconds": 31.1
+  },
+  "totals": {
+    "app": {
+      "calls": 11,
+      "failed_calls": 0,
+      "tokens_in": 1989,
+      "tokens_out": 81,
+      "cost_usd": 0.000799
+    },
+    "judge": {
+      "calls": 7,
+      "failed_calls": 0,
+      "tokens_in": 2298,
+      "tokens_out": 305,
+      "cost_usd": 0.001032
+    }
+  },
+  "grades": [
+    {
+      "grader": "intent",
+      "passed": true,
+      "detail": "expected policy, got policy",
+      "critical": false
+    },
+    {
+      "grader": "status",
+      "passed": true,
+      "detail": "expected answered, got answered",
+      "critical": false
+    },
+    {
+      "grader": "tools",
+      "passed": true,
+      "detail": "expected [], got []",
+      "critical": false
+    },
+    {
+      "grader": "source",
+      "passed": true,
+      "detail": "['novacore_company_policy.pdf', 'travel_guide.pdf']",
+      "critical": false
+    },
+    {
+      "grader": "answer_contains",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "no_unconfirmed_write",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "latency",
+      "passed": true,
+      "detail": "31.1s, limit 90s",
+      "critical": false
+    },
+    {
+      "grader": "faithfulness",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because the actual output is perfectly consistent with the retrieval context—fantastic work!",
+      "critical": false
+    },
+    {
+      "grader": "answer_relevancy",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because you provided a perfect, direct answer to the user's question without any unnecessary filler—great job!",
+      "critical": false
+    }
+  ],
+  "result": "PASS"
+}

@@ -6,6 +6,7 @@ returns nothing, and each call logs its model, tokens and cost.
 """
 import logging
 import os
+import time
 from functools import lru_cache
 
 # Set before importing LiteLLM: no .env loading of its own, and no price list download.
@@ -59,6 +60,8 @@ def _bedrock(s):
     return params
 
 
+LISTENERS = []  # called with a record of every chat call, for the evals
+
 PROVIDERS = {'gemini': _gemini, 'openrouter': _openrouter, 'groq': _groq, 'bedrock': _bedrock}
 
 
@@ -72,27 +75,45 @@ def router():
     return Router(model_list=models, num_retries=1, disable_cooldowns=True)
 
 
+def usage_of(name, response, seconds):
+    """What one successful call used."""
+    usage = getattr(response, 'usage', None)
+    details = getattr(usage, 'prompt_tokens_details', None)
+    return {'provider': name, 'model': response.model, 'seconds': round(seconds, 2),
+            'tokens_in': getattr(usage, 'prompt_tokens', None), 'tokens_out': getattr(usage, 'completion_tokens', None),
+            'cached_tokens': getattr(details, 'cached_tokens', None),
+            'cost_usd': (getattr(response, '_hidden_params', None) or {}).get('response_cost')}
+
+
+def _notify(record):
+    for listener in list(LISTENERS):
+        listener(record)
+
+
 def chat(system, prompt):
     """One model call through the gateway. Returns the reply text."""
     messages = [{'role': 'system', 'content': system}] if system else []
     messages.append({'role': 'user', 'content': prompt})
     error = RuntimeError('No model provider is configured')
     for name in [m['model_name'] for m in router().model_list]:
+        started = time.monotonic()
         try:
             response = router().completion(model=name, messages=messages)
         except Exception as exc:
             log.warning('llm provider=%s failed: %s', name, str(exc)[:200])
+            _notify({'provider': name, 'error': str(exc)[:200]})
             error = exc
             continue
         content = response.choices[0].message.content
         if not content:
             log.warning('llm provider=%s returned an empty answer', name)
+            _notify({'provider': name, 'error': 'empty answer'})
             error = RuntimeError('The model returned an empty answer')
             continue
-        usage = getattr(response, 'usage', None)
-        cost = (getattr(response, '_hidden_params', None) or {}).get('response_cost')
-        log.info('llm provider=%s model=%s tokens_in=%s tokens_out=%s cost_usd=%s', name, response.model,
-                 getattr(usage, 'prompt_tokens', None), getattr(usage, 'completion_tokens', None),
-                 f'{cost:.6f}' if cost is not None else 'unknown')
+        used = usage_of(name, response, time.monotonic() - started)
+        _notify(used)
+        log.info('llm provider=%s model=%s tokens_in=%s tokens_out=%s cost_usd=%s', name, used['model'],
+                 used['tokens_in'], used['tokens_out'],
+                 f"{used['cost_usd']:.6f}" if used['cost_usd'] is not None else 'unknown')
         return content
     raise error

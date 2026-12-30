@@ -1,6 +1,19 @@
 # Future plan: evaluations
 
-**Status: planned, not built.** The current evals are a basic start and have never been run, so there are no scores yet. Folder names, JSON examples and trace values below are proposals or illustrations, not existing code or measured results.
+**Status: first version built, 8 of 8 cases passed on 31 December 2026.** How it works, the results and the commands are
+in [harness-and-evals.md](harness-and-evals.md). This page keeps the full design and what is still to do.
+
+| Still to do | Why |
+|---|---|
+| A successful RAGAS run | Connected, but the judge's limit was reached |
+| More cases, including more access and attack questions | 8 is a small set |
+| CI release gate | The pipeline still has the older optional DeepEval step |
+| Fast mode with a fake model | So pull requests need no model quota |
+| Remove the older files (`run.py`, `common.py`, `test_deepeval.py`, `dataset.jsonl`) | Only the CI step still uses them |
+| Faster answers | Document questions take 15 to 26 seconds; the goal is 5 |
+
+Differences from the design below: changes are blocked during a run, so the demo data is used instead of a separate test
+database, and the folder `reports/` is named `reporting/`. The table in section 2 describes the state before this version.
 
 ## 1. Goal
 
@@ -193,7 +206,7 @@ Capture these where the calls happen, not by reading the final answer:
 | Guardrails | input check, output check, grounding check |
 | Model tokens and cost | LLM gateway |
 
-NeMo, embeddings and reranking do not go through the LLM gateway, so their time and cost need separate capture.
+Embeddings and reranking do not go through the LLM gateway, so their time and cost need separate capture.
 
 Full inputs and answers are saved only for eval runs on demo data. This stays off for real users.
 
@@ -264,24 +277,25 @@ The current [workflow](../.github/workflows/cicd.yaml) has an optional DeepEval 
 
 ## 10. Order of work
 
-| Phase | Work | Needs a real model |
-|---|---|---|
-| 1 | Test case format and datasets | No |
-| 2 | Runner through the real app | No, with a fake model |
-| 3 | Trace collection and storage | No |
-| 4 | Deterministic graders | No |
-| 5 | Baseline run and DeepEval | Yes |
-| 6 | RAGAS | Yes |
-| 7 | Reports and run comparison: reranking, grading, Bedrock or Groq | Yes |
-| 8 | CI/CD release gate, once scores are stable | Yes |
+| Phase | Work | Needs a real model | State |
+|---|---|---|---|
+| 1 | Test case format and datasets | No | Done |
+| 2 | Runner through the real app | No, with a fake model | Done with the real model |
+| 3 | Trace collection and storage | No | Done |
+| 4 | Deterministic graders | No | Done |
+| 5 | Baseline run and DeepEval | Yes | Done |
+| 6 | RAGAS | Yes | Connected, no scores yet |
+| 7 | Reports and run comparison: reranking, grading, Bedrock or Groq | Yes | Reports done; settings not compared yet |
+| 8 | CI/CD release gate, once scores are stable | Yes | Not started |
 
-After phase 7, record the results in the README.
+The results are recorded in the README.
 
 ## 11. Before the first real run
 
-- **Model access:** as of 31 December 2026, Bedrock refuses calls on this account and Groq's free limit is 100 requests a day. Enable Bedrock or add another judge provider. The code checks must work without any model.
-- **Judge choice:** today the judge is the app's own model. A different judge model avoids a model marking its own answers.
-- **Documents:** upload the IT help and security FAQ and the incident response plan, set the travel guide to all-staff, and publish everything.
+- **Model access:** Gemini answers first. Its free limits are easily reached by judge calls, and Bedrock still refuses
+  calls on this account. The code checks work without a judge.
+- **Judge choice:** `gemini-3.1-flash-lite`, a different model from the one that answers. Set `EVAL_JUDGE_MODEL` to change it.
+- **Documents:** all nine files in `tests/data` are published, each with the audience of its folder.
 
 ## 12. Targets
 

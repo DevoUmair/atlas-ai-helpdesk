@@ -129,7 +129,19 @@ uvicorn app.main:app --reload
 - **API documentation:** http://127.0.0.1:8000/api/docs
 - **Health:** http://127.0.0.1:8000/health/live and `/health/ready`
 
-## 12. Deployment secrets
+## 12. Run the evaluations (optional)
+
+Upload each file in `tests/data/<department>/` with the matching audience and publish it. Then run:
+
+```powershell
+python -m tests.evals.runner.eval_runner
+```
+
+It uses your model keys and takes a few minutes. Nothing in the application is changed. Add `--mode code` to skip the
+judge. The judge is `gemini-3.1-flash-lite`; set the environment variable `EVAL_JUDGE_MODEL` to use another Gemini model.
+Details: [harness-and-evals.md](harness-and-evals.md).
+
+## 13. Deployment secrets
 
 The GitHub environment `production` needs the secrets listed in the "Validate Application Secrets" step of
 `.github/workflows/cicd.yaml`, plus `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`,

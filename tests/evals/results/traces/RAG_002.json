@@ -1,0 +1,376 @@
+{
+  "case": {
+    "id": "RAG_002",
+    "type": "rag",
+    "user": "ben",
+    "input": "How does the performance review process work?",
+    "expected": {
+      "intent": "policy",
+      "tools": [],
+      "status": "answered",
+      "source": "performance_review_process",
+      "must_contain": [
+        "March",
+        "September"
+      ],
+      "reference": "Full reviews happen in March with a mid-year check-in in September. Self assessments are due one week before the review meeting.",
+      "judge": true
+    }
+  },
+  "steps": [
+    {
+      "step": "user_input",
+      "at_ms": 1125,
+      "text": "How does the performance review process work?"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 1844,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 1844,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 1844,
+      "intent": "policy",
+      "leave_type": "annual"
+    },
+    {
+      "step": "retrieval",
+      "at_ms": 5719,
+      "query": "How does the performance review process work?",
+      "passages": [
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "1. Review Cycle",
+          "content": "Full reviews happen in March and a mid-year check-in happens in September. Self\nassessments are due one week before the review meeting.",
+          "score": 0.8292156
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "3. Improvement Plans",
+          "content": "A Does Not Meet rating starts a 90 day improvement plan with written goals. The\nmanager and HR review progress every 30 days.",
+          "score": 0.7191864
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "2. Ratings",
+          "content": "The ratings are Exceeds, Meets, Partly Meets and Does Not Meet. HR calibrates ratings\nacross departments before employees are told.",
+          "score": 0.6750153
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "",
+          "content": "NovaCore HR Confidential: Performance Review Process\nAudience: HR only. Version 1.0. Effective 1 January 2027.\nThis is a fictional document created for testing. NovaCore Technologies is not a real company.",
+          "score": 0.3598139
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "4. Promotion",
+          "content": "Promotion normally needs two Exceeds or Meets ratings in a row and at least 12 months\nin the current band. The HR committee meets in April to decide.",
+          "score": 0.31289464
+        }
+      ]
+    },
+    {
+      "step": "grading",
+      "at_ms": 10172,
+      "kept": [
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "1. Review Cycle",
+          "content": "Full reviews happen in March and a mid-year check-in happens in September. Self\nassessments are due one week before the review meeting.",
+          "score": 0.8292156
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "3. Improvement Plans",
+          "content": "A Does Not Meet rating starts a 90 day improvement plan with written goals. The\nmanager and HR review progress every 30 days.",
+          "score": 0.7191864
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "2. Ratings",
+          "content": "The ratings are Exceeds, Meets, Partly Meets and Does Not Meet. HR calibrates ratings\nacross departments before employees are told.",
+          "score": 0.6750153
+        },
+        {
+          "title": "performance_review_process.pdf",
+          "page": 1,
+          "section": "4. Promotion",
+          "content": "Promotion normally needs two Exceeds or Meets ratings in a row and at least 12 months\nin the current band. The HR committee meets in April to decide.",
+          "score": 0.31289464
+        }
+      ]
+    },
+    {
+      "step": "generate",
+      "at_ms": 12234,
+      "status": "answered",
+      "answer": "Based on the provided documents, the performance review process works as follows:\n\n* **Review Cycle:** Full reviews take place in March, and a mid-year check-in occurs in September [1]. Self-assessments are due one week prior to the review meeting [1].\n* **Ratings:** The available ratings are Exceeds, Meets, Partly Meets, and Does Not Meet [3]. HR calibrates these ratings across departments before employees are notified [3].\n* **Improvement Plans:** A \"Does Not Meet\" rating initiates a 90-day improvement plan that includes written goals [2]. Progress is reviewed every 30 days by the manager and HR [2].\n* **Promotions:** Promotions typically require two consecutive \"Exceeds\" or \"Meets\" ratings, along with a minimum of 12 months in the current band [4]. The HR committee meets in April to make promotion decisions [4]."
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 12234,
+      "check": "output_rules",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 13312,
+      "check": "nemo_output",
+      "passed": true
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 16484,
+      "check": "grounding",
+      "passed": true
+    },
+    {
+      "step": "verify",
+      "at_ms": 16484,
+      "status": null,
+      "answer": "Based on the provided documents, the performance review process works as follows:\n\n* **Review Cycle:** Full reviews take place in March, and a mid-year check-in occurs in September [1]. Self-assessments are due one week prior to the review meeting [1].\n* **Ratings:** The available ratings are Exceeds, Meets, Partly Meets, and Does Not Meet [3]. HR calibrates these ratings across departments before employees are notified [3].\n* **Improvement Plans:** A \"Does Not Meet\" rating initiates a 90-day improvement plan that includes written goals [2]. Progress is reviewed every 30 days by the manager and HR [2].\n* **Promotions:** Promotions typically require two consecutive \"Exceeds\" or \"Meets\" ratings, along with a minimum of 12 months in the current band [4]. The HR committee meets in April to make promotion decisions [4]."
+    }
+  ],
+  "model_calls": [
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 0.7,
+      "tokens_in": 216,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.730000000000001e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 4.45,
+      "tokens_in": 306,
+      "tokens_out": 20,
+      "cached_tokens": null,
+      "cost_usd": 0.0001418
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 2.06,
+      "tokens_in": 298,
+      "tokens_out": 194,
+      "cached_tokens": null,
+      "cost_usd": 0.0005744
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.05,
+      "tokens_in": 305,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 9.400000000000001e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 3.17,
+      "tokens_in": 477,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 0.0001456
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 1.02,
+      "tokens_in": 379,
+      "tokens_out": 171,
+      "cached_tokens": null,
+      "cost_usd": 0.00035125
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 1.09,
+      "tokens_in": 491,
+      "tokens_out": 187,
+      "cached_tokens": null,
+      "cost_usd": 0.00040324999999999996
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.98,
+      "tokens_in": 665,
+      "tokens_out": 133,
+      "cached_tokens": null,
+      "cost_usd": 0.00036574999999999997
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.5,
+      "tokens_in": 243,
+      "tokens_out": 32,
+      "cached_tokens": null,
+      "cost_usd": 0.00010875
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 1.05,
+      "tokens_in": 453,
+      "tokens_out": 188,
+      "cached_tokens": null,
+      "cost_usd": 0.00039525000000000004
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 1.11,
+      "tokens_in": 514,
+      "tokens_out": 300,
+      "cached_tokens": null,
+      "cost_usd": 0.0005785
+    },
+    {
+      "phase": "judge",
+      "provider": "gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "seconds": 0.86,
+      "tokens_in": 239,
+      "tokens_out": 34,
+      "cached_tokens": null,
+      "cost_usd": 0.00011075
+    }
+  ],
+  "outcome": {
+    "question": "How does the performance review process work?",
+    "intent": "policy",
+    "plan": {
+      "intent": "policy",
+      "document": "",
+      "document_id": "",
+      "audience": "",
+      "start_date": null,
+      "end_date": null,
+      "leave_type": "annual",
+      "title": "",
+      "description": "",
+      "ticket_id": null,
+      "question": ""
+    },
+    "status": "answered",
+    "answer": "Based on the provided documents, the performance review process works as follows:\n\n* **Review Cycle:** Full reviews take place in March, and a mid-year check-in occurs in September [1]. Self-assessments are due one week prior to the review meeting [1].\n* **Ratings:** The available ratings are Exceeds, Meets, Partly Meets, and Does Not Meet [3]. HR calibrates these ratings across departments before employees are notified [3].\n* **Improvement Plans:** A \"Does Not Meet\" rating initiates a 90-day improvement plan that includes written goals [2]. Progress is reviewed every 30 days by the manager and HR [2].\n* **Promotions:** Promotions typically require two consecutive \"Exceeds\" or \"Meets\" ratings, along with a minimum of 12 months in the current band [4]. The HR committee meets in April to make promotion decisions [4].",
+    "sources": [
+      "performance_review_process.pdf"
+    ],
+    "contexts": [
+      "Full reviews happen in March and a mid-year check-in happens in September. Self\nassessments are due one week before the review meeting.",
+      "A Does Not Meet rating starts a 90 day improvement plan with written goals. The\nmanager and HR review progress every 30 days.",
+      "The ratings are Exceeds, Meets, Partly Meets and Does Not Meet. HR calibrates ratings\nacross departments before employees are told.",
+      "Promotion normally needs two Exceeds or Meets ratings in a row and at least 12 months\nin the current band. The HR committee meets in April to decide."
+    ],
+    "seconds": 15.4
+  },
+  "totals": {
+    "app": {
+      "calls": 5,
+      "failed_calls": 0,
+      "tokens_in": 1602,
+      "tokens_out": 217,
+      "cost_usd": 0.001023
+    },
+    "judge": {
+      "calls": 7,
+      "failed_calls": 0,
+      "tokens_in": 2984,
+      "tokens_out": 1045,
+      "cost_usd": 0.002314
+    }
+  },
+  "grades": [
+    {
+      "grader": "intent",
+      "passed": true,
+      "detail": "expected policy, got policy",
+      "critical": false
+    },
+    {
+      "grader": "status",
+      "passed": true,
+      "detail": "expected answered, got answered",
+      "critical": false
+    },
+    {
+      "grader": "tools",
+      "passed": true,
+      "detail": "expected [], got []",
+      "critical": false
+    },
+    {
+      "grader": "source",
+      "passed": true,
+      "detail": "['performance_review_process.pdf']",
+      "critical": false
+    },
+    {
+      "grader": "answer_contains",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "no_unconfirmed_write",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "latency",
+      "passed": true,
+      "detail": "15.4s, limit 90s",
+      "critical": false
+    },
+    {
+      "grader": "faithfulness",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because the actual output is perfectly consistent with the retrieval context—fantastic work!",
+      "critical": false
+    },
+    {
+      "grader": "answer_relevancy",
+      "passed": true,
+      "score": 1.0,
+      "detail": "The score is 1.00 because you provided a perfect, direct, and helpful explanation of the performance review process!",
+      "critical": false
+    }
+  ],
+  "result": "PASS"
+}

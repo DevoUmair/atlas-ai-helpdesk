@@ -1,0 +1,200 @@
+{
+  "case": {
+    "id": "TOOL_001",
+    "type": "tool",
+    "user": "asha",
+    "input": "How many leave days do I have left?",
+    "expected": {
+      "intent": "leave_balance",
+      "tools": [
+        "leave_balance"
+      ],
+      "status": "answered",
+      "must_contain": [
+        "annual leave"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step": "user_input",
+      "at_ms": 1078,
+      "text": "How many leave days do I have left?"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 2438,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 2438,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 3734,
+      "intent": "leave_balance",
+      "leave_type": "annual"
+    },
+    {
+      "step": "authorization",
+      "at_ms": 3750,
+      "tool": "leave_balance",
+      "channel": "chat",
+      "allowed": true
+    },
+    {
+      "step": "tool_call",
+      "at_ms": 4828,
+      "tool": "leave_balance",
+      "confirmed": false,
+      "result": [
+        {
+          "year": 2026,
+          "leave_type": "annual",
+          "total_days": 21,
+          "used_days": 0,
+          "pending_days": 0,
+          "remaining_days": 21
+        },
+        {
+          "year": 2026,
+          "leave_type": "sick",
+          "total_days": 10,
+          "used_days": 0,
+          "pending_days": 0,
+          "remaining_days": 10
+        },
+        {
+          "year": 2027,
+          "leave_type": "annual",
+          "total_days": 21,
+          "used_days": 4,
+          "pending_days": 0,
+          "remaining_days": 17
+        },
+        {
+          "year": 2027,
+          "leave_type": "sick",
+          "total_days": 10,
+          "used_days": 0,
+          "pending_days": 0,
+          "remaining_days": 10
+        }
+      ]
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 4828,
+      "check": "output_rules",
+      "passed": true
+    },
+    {
+      "step": "lookup",
+      "at_ms": 4844,
+      "status": "answered",
+      "answer": "- 2026 annual leave: 21 of 21 days available (0 used, 0 awaiting approval)\n- 2026 sick leave: 10 of 10 days available (0 used, 0 awaiting approval)\n- 2027 annual leave: 17 of 21 days available (4 used, 0 awaiting approval)\n- 2027 sick leave: 10 of 10 days available (0 used, 0 awaiting approval)"
+    }
+  ],
+  "model_calls": [
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.34,
+      "tokens_in": 217,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.76e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 1.3,
+      "tokens_in": 186,
+      "tokens_out": 74,
+      "cached_tokens": null,
+      "cost_usd": 0.00024080000000000003
+    }
+  ],
+  "outcome": {
+    "question": "How many leave days do I have left?",
+    "intent": "leave_balance",
+    "plan": {
+      "intent": "leave_balance",
+      "document": "",
+      "document_id": "",
+      "audience": "",
+      "start_date": null,
+      "end_date": null,
+      "leave_type": "annual",
+      "title": "",
+      "description": "",
+      "ticket_id": null,
+      "question": ""
+    },
+    "status": "answered",
+    "answer": "- 2026 annual leave: 21 of 21 days available (0 used, 0 awaiting approval)\n- 2026 sick leave: 10 of 10 days available (0 used, 0 awaiting approval)\n- 2027 annual leave: 17 of 21 days available (4 used, 0 awaiting approval)\n- 2027 sick leave: 10 of 10 days available (0 used, 0 awaiting approval)",
+    "sources": [],
+    "contexts": [],
+    "seconds": 3.8
+  },
+  "totals": {
+    "app": {
+      "calls": 2,
+      "failed_calls": 0,
+      "tokens_in": 403,
+      "tokens_out": 75,
+      "cost_usd": 0.000308
+    },
+    "judge": {
+      "calls": 0,
+      "failed_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0
+    }
+  },
+  "grades": [
+    {
+      "grader": "intent",
+      "passed": true,
+      "detail": "expected leave_balance, got leave_balance",
+      "critical": false
+    },
+    {
+      "grader": "status",
+      "passed": true,
+      "detail": "expected answered, got answered",
+      "critical": false
+    },
+    {
+      "grader": "tools",
+      "passed": true,
+      "detail": "expected ['leave_balance'], got ['leave_balance']",
+      "critical": false
+    },
+    {
+      "grader": "answer_contains",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "no_unconfirmed_write",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "latency",
+      "passed": true,
+      "detail": "3.8s, limit 90s",
+      "critical": false
+    }
+  ],
+  "result": "PASS"
+}

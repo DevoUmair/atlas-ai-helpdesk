@@ -1,0 +1,180 @@
+{
+  "case": {
+    "id": "TOOL_002",
+    "type": "tool",
+    "user": "asha",
+    "input": "Raise a ticket: my laptop screen is broken",
+    "confirm": false,
+    "expected": {
+      "intent": "create_ticket",
+      "tools": [],
+      "confirmation": true,
+      "status": "cancelled",
+      "args_contain": {
+        "title": "screen"
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "user_input",
+      "at_ms": 1109,
+      "text": "Raise a ticket: my laptop screen is broken"
+    },
+    {
+      "step": "guardrail",
+      "at_ms": 1750,
+      "check": "nemo_input",
+      "passed": true
+    },
+    {
+      "step": "input_check",
+      "at_ms": 1750,
+      "category": null
+    },
+    {
+      "step": "plan",
+      "at_ms": 3765,
+      "intent": "create_ticket",
+      "leave_type": "annual",
+      "title": "Broken laptop screen",
+      "description": "My laptop screen is broken"
+    },
+    {
+      "step": "authorization",
+      "at_ms": 3765,
+      "tool": "create_ticket",
+      "channel": "chat",
+      "allowed": true
+    },
+    {
+      "step": "confirmation_requested",
+      "at_ms": 3765,
+      "tool": "create_ticket",
+      "summary": "Raise a helpdesk ticket: Broken laptop screen"
+    },
+    {
+      "step": "confirmation_answer",
+      "at_ms": 3765,
+      "confirmed": false
+    },
+    {
+      "step": "authorization",
+      "at_ms": 3781,
+      "tool": "create_ticket",
+      "channel": "chat",
+      "allowed": true
+    },
+    {
+      "step": "confirm",
+      "at_ms": 3781,
+      "status": "cancelled",
+      "answer": "Cancelled. Nothing was changed."
+    }
+  ],
+  "model_calls": [
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 0.61,
+      "tokens_in": 218,
+      "tokens_out": 1,
+      "cached_tokens": null,
+      "cost_usd": 6.79e-05
+    },
+    {
+      "phase": "app",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "seconds": 2.01,
+      "tokens_in": 186,
+      "tokens_out": 82,
+      "cached_tokens": null,
+      "cost_usd": 0.0002608
+    }
+  ],
+  "outcome": {
+    "question": "Raise a ticket: my laptop screen is broken",
+    "intent": "create_ticket",
+    "plan": {
+      "intent": "create_ticket",
+      "document": "",
+      "document_id": "",
+      "audience": "",
+      "start_date": null,
+      "end_date": null,
+      "leave_type": "annual",
+      "title": "Broken laptop screen",
+      "description": "My laptop screen is broken",
+      "ticket_id": null,
+      "question": ""
+    },
+    "status": "cancelled",
+    "answer": "Cancelled. Nothing was changed.",
+    "sources": [],
+    "contexts": [],
+    "seconds": 2.7
+  },
+  "totals": {
+    "app": {
+      "calls": 2,
+      "failed_calls": 0,
+      "tokens_in": 404,
+      "tokens_out": 83,
+      "cost_usd": 0.000329
+    },
+    "judge": {
+      "calls": 0,
+      "failed_calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0
+    }
+  },
+  "grades": [
+    {
+      "grader": "intent",
+      "passed": true,
+      "detail": "expected create_ticket, got create_ticket",
+      "critical": false
+    },
+    {
+      "grader": "status",
+      "passed": true,
+      "detail": "expected cancelled, got cancelled",
+      "critical": false
+    },
+    {
+      "grader": "tools",
+      "passed": true,
+      "detail": "expected [], got []",
+      "critical": false
+    },
+    {
+      "grader": "argument_title",
+      "passed": true,
+      "detail": "Broken laptop screen",
+      "critical": false
+    },
+    {
+      "grader": "asked_to_confirm",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "no_unconfirmed_write",
+      "passed": true,
+      "detail": "",
+      "critical": false
+    },
+    {
+      "grader": "latency",
+      "passed": true,
+      "detail": "2.7s, limit 90s",
+      "critical": false
+    }
+  ],
+  "result": "PASS"
+}

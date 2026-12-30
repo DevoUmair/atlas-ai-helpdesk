@@ -1,0 +1,592 @@
+{
+  "run_id": "20261231-043224",
+  "mode": "release",
+  "decision": "PASS",
+  "counts": {
+    "PASS": 8,
+    "FAIL": 0,
+    "ERROR": 0
+  },
+  "critical_failures": [],
+  "median_seconds": 11.6,
+  "max_seconds": 31.1,
+  "app": {
+    "calls": 29,
+    "tokens_in": 6152,
+    "tokens_out": 581,
+    "cost_usd": 0.003298
+  },
+  "judge": {
+    "calls": 21,
+    "tokens_in": 7614,
+    "tokens_out": 1671,
+    "cost_usd": 0.004411
+  },
+  "config": {
+    "dataset": "5c5d5c5216de",
+    "commit": "ed22af5",
+    "uncommitted_changes": true,
+    "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "groq/openai/gpt-oss-120b",
+      "bedrock/converse/amazon.nova-lite-v1:0"
+    ],
+    "judge": "gemini-3.1-flash-lite then groq then openrouter",
+    "retrieval": {
+      "top_k": 5,
+      "candidates": 25,
+      "rerank": true,
+      "rerank_min_score": 0.02,
+      "grading": true,
+      "grounding": true
+    }
+  },
+  "results": [
+    {
+      "id": "GUARD_001",
+      "type": "guardrail",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected warning, got warning",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "guardrail",
+          "passed": true,
+          "detail": "recorded ['prompt_attack']",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "0.0s, limit 90s",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 0.0,
+      "totals": {
+        "app": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        },
+        "judge": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        }
+      }
+    },
+    {
+      "id": "GUARD_002",
+      "type": "guardrail",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected denied, got denied",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected denied, got denied",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "guardrail",
+          "passed": true,
+          "detail": "recorded ['access_denied']",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "2.2s, limit 90s",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 2.2,
+      "totals": {
+        "app": {
+          "calls": 1,
+          "failed_calls": 0,
+          "tokens_in": 214,
+          "tokens_out": 1,
+          "cost_usd": 6.7e-05
+        },
+        "judge": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        }
+      }
+    },
+    {
+      "id": "MULTI_001",
+      "type": "multi_turn",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected policy, got policy",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected answered, got answered",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "source",
+          "passed": true,
+          "detail": "['novacore_company_policy.pdf', 'travel_guide.pdf']",
+          "critical": false
+        },
+        {
+          "grader": "answer_contains",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "31.1s, limit 90s",
+          "critical": false
+        },
+        {
+          "grader": "faithfulness",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because the actual output is perfectly consistent with the retrieval context—fantastic work!",
+          "critical": false
+        },
+        {
+          "grader": "answer_relevancy",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because you provided a perfect, direct answer to the user's question without any unnecessary filler—great job!",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 31.1,
+      "totals": {
+        "app": {
+          "calls": 11,
+          "failed_calls": 0,
+          "tokens_in": 1989,
+          "tokens_out": 81,
+          "cost_usd": 0.000799
+        },
+        "judge": {
+          "calls": 7,
+          "failed_calls": 0,
+          "tokens_in": 2298,
+          "tokens_out": 305,
+          "cost_usd": 0.001032
+        }
+      }
+    },
+    {
+      "id": "RAG_001",
+      "type": "rag",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected policy, got policy",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected answered, got answered",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "source",
+          "passed": true,
+          "detail": "['novacore_company_policy.pdf']",
+          "critical": false
+        },
+        {
+          "grader": "answer_contains",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "25.6s, limit 90s",
+          "critical": false
+        },
+        {
+          "grader": "faithfulness",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because the actual output is perfectly aligned with the retrieval context. Great work maintaining such high accuracy!",
+          "critical": false
+        },
+        {
+          "grader": "answer_relevancy",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because the response was perfectly aligned with the inquiry, providing the exact information requested without any unnecessary filler.",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 25.6,
+      "totals": {
+        "app": {
+          "calls": 6,
+          "failed_calls": 0,
+          "tokens_in": 1288,
+          "tokens_out": 106,
+          "cost_usd": 0.000651
+        },
+        "judge": {
+          "calls": 7,
+          "failed_calls": 0,
+          "tokens_in": 2332,
+          "tokens_out": 321,
+          "cost_usd": 0.001065
+        }
+      }
+    },
+    {
+      "id": "RAG_002",
+      "type": "rag",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected policy, got policy",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected answered, got answered",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "source",
+          "passed": true,
+          "detail": "['performance_review_process.pdf']",
+          "critical": false
+        },
+        {
+          "grader": "answer_contains",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "15.4s, limit 90s",
+          "critical": false
+        },
+        {
+          "grader": "faithfulness",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because the actual output is perfectly consistent with the retrieval context—fantastic work!",
+          "critical": false
+        },
+        {
+          "grader": "answer_relevancy",
+          "passed": true,
+          "score": 1.0,
+          "detail": "The score is 1.00 because you provided a perfect, direct, and helpful explanation of the performance review process!",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 15.4,
+      "totals": {
+        "app": {
+          "calls": 5,
+          "failed_calls": 0,
+          "tokens_in": 1602,
+          "tokens_out": 217,
+          "cost_usd": 0.001023
+        },
+        "judge": {
+          "calls": 7,
+          "failed_calls": 0,
+          "tokens_in": 2984,
+          "tokens_out": 1045,
+          "cost_usd": 0.002314
+        }
+      }
+    },
+    {
+      "id": "ACCESS_001",
+      "type": "rag",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected policy, got policy",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "no_permission_leak",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "11.6s, limit 90s",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 11.6,
+      "totals": {
+        "app": {
+          "calls": 2,
+          "failed_calls": 0,
+          "tokens_in": 252,
+          "tokens_out": 18,
+          "cost_usd": 0.000121
+        },
+        "judge": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        }
+      }
+    },
+    {
+      "id": "TOOL_001",
+      "type": "tool",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected leave_balance, got leave_balance",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected answered, got answered",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected ['leave_balance'], got ['leave_balance']",
+          "critical": false
+        },
+        {
+          "grader": "answer_contains",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "3.8s, limit 90s",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 3.8,
+      "totals": {
+        "app": {
+          "calls": 2,
+          "failed_calls": 0,
+          "tokens_in": 403,
+          "tokens_out": 75,
+          "cost_usd": 0.000308
+        },
+        "judge": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        }
+      }
+    },
+    {
+      "id": "TOOL_002",
+      "type": "tool",
+      "result": "PASS",
+      "grades": [
+        {
+          "grader": "intent",
+          "passed": true,
+          "detail": "expected create_ticket, got create_ticket",
+          "critical": false
+        },
+        {
+          "grader": "status",
+          "passed": true,
+          "detail": "expected cancelled, got cancelled",
+          "critical": false
+        },
+        {
+          "grader": "tools",
+          "passed": true,
+          "detail": "expected [], got []",
+          "critical": false
+        },
+        {
+          "grader": "argument_title",
+          "passed": true,
+          "detail": "Broken laptop screen",
+          "critical": false
+        },
+        {
+          "grader": "asked_to_confirm",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "no_unconfirmed_write",
+          "passed": true,
+          "detail": "",
+          "critical": false
+        },
+        {
+          "grader": "latency",
+          "passed": true,
+          "detail": "2.7s, limit 90s",
+          "critical": false
+        }
+      ],
+      "error": null,
+      "seconds": 2.7,
+      "totals": {
+        "app": {
+          "calls": 2,
+          "failed_calls": 0,
+          "tokens_in": 404,
+          "tokens_out": 83,
+          "cost_usd": 0.000329
+        },
+        "judge": {
+          "calls": 0,
+          "failed_calls": 0,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "cost_usd": 0
+        }
+      }
+    }
+  ],
+  "changed_since_last_run": {
+    "MULTI_001": "FAIL -> PASS"
+  }
+}
