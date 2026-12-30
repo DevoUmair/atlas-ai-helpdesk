@@ -2,8 +2,11 @@
 
 ![Architecture diagram](Atlas%20AI%20Architecture%20Diagram.png)
 
-A printable overview is in [Atlas_Enterprise_AI_Project_docs.pdf](Atlas_Enterprise_AI_Project_docs.pdf).
-The diagram and PDF are rendered from the HTML files in [src/](src/).
+Vector version: [architecture.svg](architecture.svg). Full project document:
+[Atlas_Enterprise_AI_Project_docs.pdf](Atlas_Enterprise_AI_Project_docs.pdf).
+
+Blue lines in the diagram follow a question and amber lines follow a document. PostgreSQL has the final say on
+permissions.
 
 ## LangGraph
 
@@ -36,6 +39,18 @@ Browser
 7. Grade relevance (one model call). If nothing is relevant, reword and search once more.
 
 A keyword hit must share at least two meaningful words with the question (one if it only has one).
+
+## Design choices
+
+| Choice | Alternative | Reason |
+|---|---|---|
+| Login in PostgreSQL | Amazon Cognito | Uses the existing database, with no new AWS setup |
+| PostgreSQL job queue | Amazon SQS | No extra service to run |
+| PostgreSQL keyword search with rank fusion | Pinecone hybrid search | The index uses cosine; single-index hybrid search needs dot product |
+| Direct functions for leave and tickets | MCP servers for both | The data is Atlas's own, so MCP is only for outside clients |
+| Pause for the user; admin approval is a database step | Keep the graph paused for the admin | Simpler, and survives long waits |
+| Built-in rules before NeMo | NeMo alone | Cheap checks run first |
+| RAGAS and DeepEval | One tool | RAGAS for experiments, DeepEval as the release gate |
 
 ## Guardrails
 
@@ -117,6 +132,11 @@ Interactive documentation: `/api/docs`. State-changing requests need the header 
 | `GET /api/admin/approvals`, `/guardrails`, `/metrics` | Admin |
 | `POST /api/admin/leave/{id}/decision`, `/tickets/{id}/close` | Admin |
 | `GET /health/live`, `/health/ready` | Anyone |
+
+## Evaluation targets
+
+Faithfulness above 0.85, the right source in the top 5 for over 90% of questions, no permission leaks, and most
+answers under 5 seconds. These are goals, not measured results.
 
 ## Database tables
 

@@ -8,6 +8,46 @@ Document answers are checked for relevance and grounding, and personal data is m
 
 ![Architecture diagram](docs/Atlas%20AI%20Architecture%20Diagram.png)
 
+Full project document: [Atlas_Enterprise_AI_Project_docs.pdf](docs/Atlas_Enterprise_AI_Project_docs.pdf).
+
+## Screenshots
+
+### Answer with its source
+
+An HR employee gets the answer and the passage it came from.
+
+![Answer with its source](docs/screenshots/1-hr-answer-with-sources.png)
+
+### Department access
+
+An IT employee asks the same question and gets nothing from the HR file.
+
+![Department access](docs/screenshots/2-other-department-blocked.png)
+
+### Input guardrail
+
+An off-limits message gets a warning, and the admin can see it.
+
+![Input guardrail](docs/screenshots/3-guardrail-warning.png)
+
+### Human in the loop
+
+Nothing happens until the user confirms.
+
+![Human in the loop](docs/screenshots/4-confirm-before-action.png)
+
+### Document library (admin)
+
+Upload, choose who can read, publish, replace and delete.
+
+![Document library (admin)](docs/screenshots/5-admin-documents.png)
+
+### Guardrail events (admin)
+
+Blocked messages by category and user.
+
+![Guardrail events (admin)](docs/screenshots/6-admin-guardrails.png)
+
 ## Who can do what
 
 | | Admin | Employee (HR, IT, Finance) |

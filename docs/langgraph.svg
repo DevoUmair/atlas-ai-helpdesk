@@ -1,73 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="780" height="660" viewBox="0 0 780 660" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
-  <defs>
-    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
-      <path d="M0,0 L9,4.5 L0,9 z" fill="#475569"/>
-    </marker>
-  </defs>
-  <rect width="780" height="660" fill="#ffffff"/>
-
-  <!-- arrows -->
-  <g fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)">
-    <path d="M390,72 L390,100"/>
-    <path d="M390,138 L390,166"/>
-    <path d="M390,222 C390,260 150,240 150,278"/>
-    <path d="M390,222 L390,288"/>
-    <path d="M390,222 C390,260 630,240 630,288"/>
-    <path d="M150,326 L150,346"/>
-    <path d="M150,394 L150,414"/>
-    <path d="M150,462 L150,482"/>
-    <path d="M150,530 C150,585 300,593 353,593"/>
-    <path d="M390,346 L390,570"/>
-    <path d="M630,346 C630,585 480,593 427,593"/>
-  </g>
-
-  <!-- before the graph -->
-  <rect x="245" y="20" width="290" height="52" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
-  <text x="390" y="42" font-size="14" font-weight="600" fill="#9a3412">Input guardrails (before the graph)</text>
-  <text x="390" y="61" font-size="12" fill="#9a3412">rules + NeMo; a violation gets a warning</text>
-
-  <!-- start and end -->
-  <ellipse cx="390" cy="120" rx="46" ry="18" fill="#1e293b"/>
-  <text x="390" y="125" font-size="13" fill="#ffffff">START</text>
-  <ellipse cx="390" cy="593" rx="36" ry="20" fill="#1e293b"/>
-  <text x="390" y="598" font-size="13" fill="#ffffff">END</text>
-
-  <!-- nodes -->
-  <g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6">
-    <rect x="290" y="168" width="200" height="54" rx="10"/>
-    <rect x="50" y="278" width="200" height="48" rx="10"/>
-    <rect x="290" y="290" width="200" height="56" rx="10"/>
-    <rect x="50" y="346" width="200" height="48" rx="10"/>
-    <rect x="50" y="414" width="200" height="48" rx="10"/>
-    <rect x="50" y="482" width="200" height="48" rx="10"/>
-  </g>
-  <rect x="530" y="290" width="200" height="56" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
-
-  <g font-size="15" font-weight="700" fill="#1e1b4b">
-    <text x="390" y="191">planner</text>
-    <text x="150" y="298">retrieve</text>
-    <text x="390" y="314">lookup</text>
-    <text x="630" y="314">confirm</text>
-    <text x="150" y="366">grade</text>
-    <text x="150" y="434">generate</text>
-    <text x="150" y="502">verify</text>
-  </g>
-  <g font-size="12" fill="#475569">
-    <text x="390" y="210">what does the user want?</text>
-    <text x="150" y="317">hybrid search + rerank</text>
-    <text x="150" y="385">keeps relevant passages</text>
-    <text x="390" y="333">balance, tickets, refusals</text>
-    <text x="630" y="333">pauses for your approval</text>
-    <text x="150" y="453">answer from the passages</text>
-    <text x="150" y="521">guardrails + grounding</text>
-  </g>
-
-  <!-- path labels -->
-  <g font-size="12" font-weight="600" fill="#4f46e5">
-    <text x="200" y="250">policy question</text>
-    <text x="440" y="272">read only</text>
-    <text x="580" y="250">action</text>
-  </g>
-
-  <text x="390" y="642" font-size="12" fill="#64748b">Source: app/agent/graph.py. The paused state is saved in PostgreSQL.</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" role="img" aria-label="Agent graph" font-family="Inter, 'Segoe UI', Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><title>Agent graph</title><defs><marker id="agent-graph1f5fd6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#1f5fd6"/></marker><marker id="agent-graphb45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#b45309"/></marker><marker id="agent-graph64748b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#64748b"/></marker><marker id="agent-graph0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#0f766e"/></marker></defs><rect width="900" height="640" fill="#fff"/><rect x="300" y="10" width="300" height="54" rx="8" fill="#fff6e8" stroke="#b45309" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="450.0" y="33.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">Input guardrails</text>
+<text x="450.0" y="55.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Rules + NeMo. A violation stops here</text>
+<rect x="350" y="96" width="200" height="58" rx="8" fill="#0f1f3d" stroke="#0f1f3d" stroke-width="1.3"/>
+<text x="450.0" y="121.4" font-size="16" fill="#fff" font-weight="600" text-anchor="middle">planner</text>
+<text x="450.0" y="143.5" font-size="13" fill="#dbe4f5" font-weight="400" text-anchor="middle">What does the user want?</text>
+<path d="M450,64 L450,96" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="80" y="226" width="220" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="190.0" y="250.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">retrieve</text>
+<text x="190.0" y="272.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Hybrid search + rerank</text>
+<rect x="80" y="310" width="220" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="190.0" y="334.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">grade</text>
+<text x="190.0" y="356.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Keeps relevant passages</text>
+<path d="M190,282 L190,310" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="80" y="394" width="220" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="190.0" y="418.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">generate</text>
+<text x="190.0" y="440.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Answers from the passages</text>
+<path d="M190,366 L190,394" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="80" y="478" width="220" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="190.0" y="502.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">verify</text>
+<text x="190.0" y="524.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Guardrails + grounding</text>
+<path d="M190,450 L190,478" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<path d="M350,125 L198.0,125.0 Q190,125 190.0,133.0 L190,226" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="135.6" y="171.0" width="108.7" height="18.2" fill="#fff"/>
+<text x="190" y="184" font-size="13" fill="#1f5fd6" font-weight="600" text-anchor="middle">policy question</text>
+<path d="M450,154 L450,226" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="414.8" y="181.0" width="70.3" height="18.2" fill="#fff"/>
+<text x="450" y="194" font-size="13" fill="#1f5fd6" font-weight="600" text-anchor="middle">read only</text>
+<path d="M550,125 L722.0,125.0 Q730,125 730.0,133.0 L730,226" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="705.0" y="171.0" width="50.1" height="18.2" fill="#fff"/>
+<text x="730" y="184" font-size="13" fill="#1f5fd6" font-weight="600" text-anchor="middle">action</text>
+<rect x="350" y="226" width="200" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="450.0" y="250.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">lookup</text>
+<text x="450.0" y="272.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Balance, tickets, refusals</text>
+<rect x="620" y="226" width="220" height="56" rx="8" fill="#fffbea" stroke="#c58a00" stroke-width="1.3"/>
+<text x="730.0" y="250.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">confirm</text>
+<text x="730.0" y="272.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Pauses for approval</text>
+<rect x="620" y="338" width="220" height="56" rx="8" fill="#eef4ff" stroke="#1f5fd6" stroke-width="1.3"/>
+<text x="730.0" y="362.4" font-size="16" fill="#0f1f3d" font-weight="600" text-anchor="middle">run once</text>
+<text x="730.0" y="384.5" font-size="13" fill="#46546b" font-weight="400" text-anchor="middle">Idempotency key stops repeats</text>
+<path d="M730,282 L730,338" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="694.4" y="303.0" width="71.2" height="18.2" fill="#fff"/>
+<text x="730" y="316" font-size="13" fill="#1f5fd6" font-weight="600" text-anchor="middle">approved</text>
+<path d="M80,338 L48.0,338.0 Q40,338 40.0,330.0 L40.0,262.0 Q40,254 48.0,254.0 L80,254" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<rect x="-3.8" y="287.5" width="87.6" height="17.5" fill="#fff"/>
+<text x="40" y="300" font-size="12.5" fill="#1f5fd6" font-weight="600" text-anchor="middle">reword once</text>
+<rect x="400" y="586" width="100" height="42" rx="8" fill="#0f1f3d" stroke="#0f1f3d" stroke-width="1.3"/>
+<text x="450.0" y="612.8" font-size="16" fill="#fff" font-weight="600" text-anchor="middle">END</text>
+<path d="M190,534 L190.0,599.0 Q190,607 198.0,607.0 L400,607" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<path d="M450,282 L450,586" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<path d="M730,394 L730.0,599.0 Q730,607 722.0,607.0 L500,607" fill="none" stroke="#1f5fd6" stroke-width="2.2" marker-end="url(#agent-graph1f5fd6)"/>
+<path d="M840,254 L864.0,254.0 Q872,254 872.0,262.0 L872.0,608.0 Q872,616 864.0,616.0 L500,616" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#agent-graph64748b)"/>
+<rect x="803.5" y="467.0" width="65.5" height="18.2" fill="#fff"/>
+<text x="864" y="480" font-size="13" fill="#64748b" font-weight="600" text-anchor="end">declined</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo3NmJhZWVlMi0zYmY4LTRhYjktOGE1MS0yZTQwMjVhMDkwZDQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaD2M+MdfZIA7GWHujt1MuUoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozYWQyN2U2MS1hYTEwLTQ4NjYtOTAxNy0wMTJiNzgzMjhjOWJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNok4AEpXSQIDRkCeRsB9CJWAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNWkCtrj50ps3raDjgWwoB8cRNQyPHSPBsG8dKABk862kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaD3K1CpQufIzEGRl+DQRvMwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIODOH3hVhfAB2X7PgXUchlwXRu929v5KRoREMnKnEa04ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRy0Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjc2YmFlZWUyLTNiZjgtNGFiOS04YTUxLTJlNDAyNWEwOTBkNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjA0MmEyZWYzLWNhZjMtNDQxNi1iZTU3LWVkMjY1YWVlMWM4YXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA1aQK2uPnSmzetoOOBbCgHxxE1DI8dI8Gwbx0oAGTzraJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggErMlkCRhaJpDQMKiKYqbPP2c3IlCouP9ws3/OcBRp5CiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggtrhJv/jjq74MnXUoOY9FIMPVcRlWp2rOAHYqZIzSXE10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGMcZC2QSLpUsW9Mkw/z433BNNWQza42hDDy6J1QHww0GB59yCuweo4FgVUqDhbpCr07+Q1jbgyidzm0qArr4ps=</c2pa:manifest></metadata></svg>

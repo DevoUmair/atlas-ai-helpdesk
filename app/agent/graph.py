@@ -120,6 +120,8 @@ def generate(state: State):
 
 
 def strip_invalid_citations(text: str, count: int) -> str:
+    # Some models write citations as 【1】 or 【1†source】, which the output rail rejects.
+    text = re.sub(r'【(\d+)[^】]*】', r'[\1]', text)
     return re.sub(r'\[(\d+)\]', lambda m: m.group(0) if 1 <= int(m.group(1)) <= count else '', text)
 
 

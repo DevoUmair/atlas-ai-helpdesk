@@ -87,7 +87,12 @@ RIUS_CAPTURE_CONTENT=false
 
 ```
 
-## 8. Create the `.env` file
+## 8. Get a Groq API key
+
+Create a key in the [Groq Console](https://console.groq.com/) and set it as `GROQ_API_KEY`. NeMo Guardrails and the
+backup chat model both need it. Without it, only the built-in guardrail rules run.
+
+## 9. Create the `.env` file
 
 ```powershell
 Copy-Item .env.example .env
@@ -96,7 +101,7 @@ Copy-Item .env.example .env
 Copy it only the first time, because it overwrites an existing `.env`. Fill in the values. `.env.example` lists every setting with its default. NeMo Guardrails and the fallback model need `GROQ_API_KEY`.
 Set `DEMO_PASSWORD` (12+ characters) before seeding, or leave it empty to get random passwords.
 
-## 9. Create the database tables and demo data
+## 10. Create the database tables and demo data
 
 ```powershell
 python scripts/init_db.py
@@ -105,7 +110,7 @@ python scripts/seed_demo.py
 
 Both are safe to rerun.
 
-## 10. Run the application
+## 11. Run the application
 
 ```powershell
 uvicorn app.main:app --reload
@@ -115,7 +120,7 @@ uvicorn app.main:app --reload
 - **API documentation:** http://127.0.0.1:8000/api/docs
 - **Health:** http://127.0.0.1:8000/health/live and `/health/ready`
 
-## 11. Deployment secrets
+## 12. Deployment secrets
 
 The GitHub environment `production` needs the secrets listed in the "Validate Application Secrets" step of
 `.github/workflows/cicd.yaml`, plus `GROQ_API_KEY` and `ECR_REPOSITORY_NAME`. The EC2 runner needs the label

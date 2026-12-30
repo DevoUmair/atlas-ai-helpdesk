@@ -34,6 +34,7 @@ def test_cancel_changes_nothing(ticket_flow):
 
 def test_invalid_citations_are_removed():
     assert graph.strip_invalid_citations('A [1] B [9]', 1) == 'A [1] B '
+    assert graph.strip_invalid_citations('A 【1】 B 【1†L2】', 1) == 'A [1] B [1]'
 
 
 def run(compiled, user, question, thread):
