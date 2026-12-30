@@ -1,0 +1,108 @@
+# Architecture, tools and functions
+
+The PNG and PDF in this folder describe the first version of the project.
+
+## Question flow
+
+```text
+Browser
+ -> middleware (request ID, size limit, CSRF header)
+ -> session and department from the database
+ -> rate limit and daily limit
+ -> guardrails: built-in rules, then NeMo input rail      (violation: warning, logged)
+ -> LangGraph planner
+      policy question -> retrieve -> generate -> verify (citations, secrets, NeMo output rail)
+      read-only tool  -> lookup
+      action          -> confirm (pauses) -> run once
+      data command by an employee -> refused and logged
+```
+
+## Retrieval
+
+1. Rewrite a follow-up into a standalone question.
+2. Vector search (Pinecone, filtered by department) and keyword search (PostgreSQL).
+3. Merge with Reciprocal Rank Fusion.
+4. Re-check department and published status in PostgreSQL.
+5. Rerank and keep the best 5.
+
+## Document flow
+
+```text
+upload (department required) -> S3 -> queued -> processing -> review -> published
+new version: uploaded beside the old one; the old one is deleted on publish
+delete: hidden first, then vectors, S3 object and records removed
+```
+
+The worker claims jobs from PostgreSQL, retries up to 3 times and recovers jobs left by a crash.
+
+## Chat tools
+
+| Tool | Function | Who | Confirmation |
+|---|---|---|---|
+| My leave balance | `hr.get_my_leave_balance` | Everyone, own data | No |
+| Request leave | `hr.request_leave` | Everyone | User confirms, then admin approves |
+| Create ticket | `tickets.create_ticket` | Everyone | User confirms |
+| Ticket status | `tickets.check_ticket_status` | Everyone, own tickets | No |
+
+## Admin chat commands
+
+| Say | Function | Confirmation |
+|---|---|---|
+| "delete the salary bands document" | `library.delete` | Yes |
+| "publish the handbook" | `library.publish` | Yes |
+| "make the handbook visible to HR" | `library.change_audience` | Yes |
+
+Commands are recognised by fixed rules (`router.admin_command`), not by the model. Employees are refused.
+Uploading and user management are done on their pages.
+
+The MCP server (`mcp_servers/ticket_server.py`) exposes `create_ticket` and `check_ticket_status` to other clients.
+
+## Main functions
+
+| Module | Functions | Purpose |
+|---|---|---|
+| `security/auth.py` | `login`, `logout`, `principal`, `require` | Sessions and role checks |
+| `security/passwords.py` | `hash_password`, `verify_password`, `generate_password` | Passwords |
+| `services/library.py` | `find`, `publish`, `delete`, `change_audience` | Admin-only document actions |
+| `services/memory.py` | `open_conversation`, `history`, `save_turn` | Private chat history |
+| `rag/retrieval.py` | `retrieve`, `rerank`, `reciprocal_rank_fusion` | Permission-aware search |
+| `rag/llm.py` | `answer`, `complete`, `rewrite_question`, `embed_query`, `embed_documents` | Model calls |
+| `rag/vector.py` | `search`, `upsert`, `set_audience`, `delete_document` | Pinecone |
+| `agent/graph.py` | `chat`, `resume`, `build_graph` | LangGraph flow |
+| `agent/router.py` | `plan`, `admin_command` | Intent routing |
+| `guardrails/moderation.py` | `check`, `record`, `warning_text` | Warnings |
+| `guardrails/nemo.py` | `allowed` | NeMo rails |
+| `worker/chunking.py` | `parse`, `chunk_pages` | Split documents by heading |
+
+## API
+
+Interactive documentation: `/api/docs`. State-changing requests need the header `X-Requested-With: atlas`.
+
+| Route | Who |
+|---|---|
+| `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/auth/me` | Anyone |
+| `POST /api/chat`, `/api/actions/{id}/decision`, `/api/feedback`; `GET /api/conversations/{id}/messages` | Signed in |
+| `GET /api/documents`; `POST /uploads`, `/{id}/complete`, `/{id}/publish`, `/{id}/audience`; `DELETE /{id}` | Admin |
+| `GET`, `POST /api/admin/users`; `PATCH`, `DELETE /api/admin/users/{id}` | Admin |
+| `GET /api/admin/approvals`, `/guardrails`, `/metrics` | Admin |
+| `POST /api/admin/leave/{id}/decision`, `/tickets/{id}/close` | Admin |
+| `GET /health/live`, `/health/ready` | Anyone |
+
+## Database tables
+
+`users`, `sessions`, `documents`, `doc_chunks`, `conversations`, `chat_messages`, `pending_actions`,
+`idempotency_keys`, `leave_balances`, `leave_requests`, `tickets`, `guardrail_events`, `audit_events`,
+`feedback`. LangGraph creates its own checkpoint tables.
+
+## Delivery pipeline
+
+| Step | Runs on | What happens |
+|---|---|---|
+| 1. Branch and pull request | you | Work on a feature branch; never directly on `main` |
+| 2. Checks | every pull request | Lint, unit and leak tests, dependency audit, optional DeepEval gate |
+| 3. Review and merge | you | Merge only when checks pass |
+| 4. Build | push to `main` | Docker image tagged with the commit, pushed to ECR |
+| 5. Database upgrade | EC2 | `scripts/init_db.py`, additive only |
+| 6. Deploy and verify | EC2 | New container, readiness check, rollback on failure |
+
+Protect `main` in GitHub settings so it needs a pull request and passing checks.

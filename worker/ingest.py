@@ -1,75 +1,119 @@
-import io
+"""Background ingestion. PostgreSQL is the job queue, so no extra service is needed.
+
+Jobs are claimed with FOR UPDATE SKIP LOCKED. A job left in 'processing' by a
+crashed worker is picked up again after the lease expires.
+Run standalone with: python -m worker.ingest
+"""
 import logging
+import time
 from pathlib import Path
-from docx import Document
-from pypdf import PdfReader
-from app.aws import client
-from app.llm import embed_documents
-from app.vector import upsert
-from app.config import settings
-from app.db import connection, audit
-from app.observability import trace, initialize
 
-initialize()
+from app.guardrails import nemo
+from app.rag.aws import client
+from app.core.config import settings
+from app.core.db import audit, connection
+from app.guardrails.rules import contains_sensitive_output, is_injection
+from app.rag.llm import embed_documents
+from app.core.observability import initialize, trace
+from app.rag.vector import delete_document, upsert
+from worker.chunking import chunk_pages, parse
 
-logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
-log=logging.getLogger('atlas.worker')
-
-
-def parse(blob:bytes, suffix:str):
-    if suffix=='.pdf':
-        reader=PdfReader(io.BytesIO(blob))
-        return [(i+1,page.extract_text() or '') for i,page in enumerate(reader.pages)]
-    if suffix=='.docx':
-        doc=Document(io.BytesIO(blob))
-        return [(1,'\n'.join(p.text for p in doc.paragraphs))]
-    return [(1,blob.decode('utf-8'))]
+log = logging.getLogger('atlas.worker')
+LEASE_MINUTES = 15
+MAX_ATTEMPTS = 3
 
 
-
-def chunks(text, size=1200, overlap=180):
-    text=' '.join(text.split())
-    pos=0
-    while pos<len(text):
-        yield text[pos:pos+size]
-        if pos+size>=len(text): break
-        pos+=size-overlap
-
-
-
-
-@trace("process_s3_key")
-def process_s3_key(key):
-    s=settings()
+def claim():
     with connection() as conn:
-        doc=conn.execute('SELECT * FROM documents WHERE s3_key=%s FOR UPDATE',(key,)).fetchone()
-        if not doc or doc['status']=='ready': return
-        if doc['status'] not in ('pending','failed'): return
-        conn.execute("UPDATE documents SET status='processing' WHERE id=%s",(doc['id'],))
+        conn.execute('''UPDATE documents SET status='failed'
+                        WHERE status='processing' AND attempts>=%s
+                        AND processing_started_at<now()-make_interval(mins=>%s)''', (MAX_ATTEMPTS, LEASE_MINUTES))
+        return conn.execute('''UPDATE documents SET status='processing', attempts=attempts+1, processing_started_at=now()
+            WHERE id=(SELECT id FROM documents WHERE status='queued'
+                        OR (status='processing' AND processing_started_at<now()-make_interval(mins=>%s))
+                      ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+            RETURNING *''', (LEASE_MINUTES,)).fetchone()
+
+
+@trace("ingest")
+def process(doc):
+    s = settings()
+    key = doc['s3_key']
+    obj = client('s3').get_object(Bucket=s.s3_bucket, Key=key)
+    if obj['ContentLength'] > s.max_upload_bytes:
+        raise ValueError('Upload too large')
+    blob = obj['Body'].read(s.max_upload_bytes + 1)
+    suffix = Path(key).suffix.lower()
+    if suffix == '.pdf' and not blob.startswith(b'%PDF'):
+        raise ValueError('Invalid PDF')
+    parts = chunk_pages(parse(blob, suffix))
+    if not parts:
+        raise ValueError('No extractable text; scanned PDFs need OCR')
+
+    # Tell the reviewer about content worth a second look.
+    warnings = []
+    if any(is_injection(content) for _, _, content in parts):
+        warnings.append('contains text that looks like instructions to the assistant')
+    if any(contains_sensitive_output(content) for _, _, content in parts):
+        warnings.append('contains text that looks like a secret')
+
+    try:  # NeMo document rail on the first passages; the regex check above covers all of them
+        if not all(nemo.allowed(content, 'document') for _, _, content in parts[:30]):
+            warnings.append('NeMo flagged instructions aimed at the assistant')
+    except nemo.Unavailable:
+        warnings.append('the NeMo safety scan could not run')
+
+    provider, embeddings = embed_documents([f'{section}\n{content}' for _, section, content in parts])
+    ids = [f'{doc["id"]}:{doc["current_version"]}:{i}' for i in range(len(parts))]
+    vectors = [{'id': ids[i], 'values': embeddings[i],
+                'metadata': {'document_id': str(doc['id']), 'page': page, 'allowed_groups': doc['allowed_groups']}}
+               for i, (page, _, _) in enumerate(parts)]
+    for start in range(0, len(vectors), 50):
+        upsert(doc['tenant_id'], vectors[start:start + 50], provider)
+
+    with connection() as conn:
+        conn.execute('DELETE FROM doc_chunks WHERE document_id=%s', (doc['id'],))
+        with conn.cursor() as cur:
+            cur.executemany('''INSERT INTO doc_chunks(id,document_id,tenant_id,page,section,content)
+                               VALUES (%s,%s,%s,%s,%s,%s)''',
+                            [(ids[i], doc['id'], doc['tenant_id'], page, section, content)
+                             for i, (page, section, content) in enumerate(parts)])
+        done = conn.execute('''UPDATE documents SET status='review', warnings=%s
+                               WHERE id=%s AND status='processing' RETURNING id''',
+                            ('; '.join(warnings), doc['id'])).fetchone()
+        audit(conn, doc['owner_sub'], doc['tenant_id'], 'ingest_ready',
+              {'document_id': str(doc['id']), 'chunks': len(parts)})
+    if not done:  # retired while processing
+        delete_document(doc['tenant_id'], ids)
+    log.info('Ingested document %s chunks=%d', doc['id'], len(parts))
+
+
+def run_once() -> bool:
+    doc = claim()
+    if not doc:
+        return False
     try:
-        obj=client('s3').get_object(Bucket=s.s3_bucket,Key=key)
-        if obj['ContentLength']>s.max_upload_bytes: raise ValueError('Upload too large')
-        blob=obj['Body'].read(s.max_upload_bytes+1)
-        if len(blob)>s.max_upload_bytes: raise ValueError('Upload too large')
-        if Path(key).suffix.lower()=='.pdf' and not blob.startswith(b'%PDF'): raise ValueError('Invalid PDF')
-        pages=parse(blob,Path(key).suffix.lower())
-        parts=[(page,part) for page,text in pages for part in chunks(text)]
-        if not parts: raise ValueError('No extractable text; scanned PDFs need Textract OCR')
-        provider,embeddings=embed_documents([part for _,part in parts])
-        vectors=[]
-        for i,(page,part) in enumerate(parts):
-            vectors.append({'id':f'{doc["id"]}:{doc["current_version"]}:{i}',
-                'values':embeddings[i],'metadata':{'document_id':str(doc['id']),
-                'title':doc['title'],'page':page,'text':part,
-                'owner_sub':doc['owner_sub'],'allowed_groups':doc['allowed_groups']}})
-        # Keep batches small; Pinecone metadata must fit the index's limits.
-        for i in range(0,len(vectors),50): upsert(doc['tenant_id'],vectors[i:i+50],provider)
-        with connection() as conn:
-            conn.execute("UPDATE documents SET status='ready' WHERE id=%s",(doc['id'],))
-            audit(conn,doc['owner_sub'],doc['tenant_id'],'ingest_ready',{'document_id':str(doc['id']),'chunks':len(parts)})
-        log.info('Ingested document %s chunks=%d',doc['id'],len(parts))
+        process(doc)
     except Exception:
-        log.exception('Ingestion failed for key %s',key)
+        log.exception('Ingestion failed for document %s (attempt %s)', doc['id'], doc['attempts'])
+        status = 'failed' if doc['attempts'] >= MAX_ATTEMPTS else 'queued'
         with connection() as conn:
-            conn.execute("UPDATE documents SET status='failed' WHERE id=%s",(doc['id'],))
-        raise
+            conn.execute("UPDATE documents SET status=%s WHERE id=%s AND status='processing'", (status, doc['id']))
+    return True
+
+
+def run_forever(stop=None, idle_seconds=5):
+    while not (stop and stop.is_set()):
+        try:
+            busy = run_once()
+        except Exception:
+            log.exception('Worker could not reach the job queue')
+            busy = False
+        if not busy:
+            stop.wait(idle_seconds) if stop else time.sleep(idle_seconds)
+
+
+if __name__ == '__main__':
+    initialize()
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    run_forever()

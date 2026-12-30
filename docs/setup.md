@@ -13,7 +13,7 @@ If you already have the environment, omit `conda create` and run the last two co
 
 1. Sign in to the [AWS Console](https://console.aws.amazon.com/).
 2. In **IAM → Users**, use a dedicated user for this demo; create an **Access key** under **Security credentials**.
-3. Give the user the minimum permissions needed for `s3:PutObject`, `s3:GetObject` on the project bucket and Bedrock model invocation (`bedrock:InvokeModel`) for the chosen models. Other actions may be required depending on your AWS configuration.
+3. Give the user the minimum permissions needed for `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the project bucket and Bedrock model invocation (`bedrock:InvokeModel`) for the chosen models. Other actions may be required depending on your AWS configuration.
 4. Save the access key ID and secret key securely. Do not paste them into public chats or recordings.
 5. Choose `us-east-1` for the examples below (or use the actual region where your models and bucket are available).
 
@@ -36,7 +36,7 @@ If you already have the environment, omit `conda create` and run the last two co
 [
   {
     "AllowedHeaders": ["*"],
-    "AllowedMethods": ["PUT"],
+    "AllowedMethods": ["POST"],
     "AllowedOrigins": [
       "http://127.0.0.1:8000",
       "http://localhost:8000"
@@ -47,7 +47,7 @@ If you already have the environment, omit `conda create` and run the last two co
 ]
 ```
 
-**This step is required for the original browser-to-S3 upload version.** It fixed your earlier browser `Failed to fetch` error. Use the exact origin shown in your browser's address bar. If the frontend later runs at a different origin, add that origin as appropriate.
+Uploads go from the browser straight to S3 with a presigned POST, so this rule is required. Use the exact origin shown in the address bar. In a versioned bucket, deleting a document keeps old versions.
 
 ## 5. Configure Pinecone (automatic index creation)
 
@@ -85,57 +85,21 @@ RIUS_CAPTURE_CONTENT=false
 
 ## 8. Create the `.env` file
 
-In the project root, copy `.env.example` to `.env`:
-
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` to contain:
+Fill in the values. `.env.example` lists every setting with its default. NeMo Guardrails and the fallback model need `GROQ_API_KEY`.
+Set `DEMO_PASSWORD` (12+ characters) before seeding, or leave it empty to get random passwords.
 
-```dotenv
-# AWS
-AWS_ACCESS_KEY_ID=YOUR_AWS_ACCESS_KEY_ID
-AWS_SECRET_ACCESS_KEY=YOUR_AWS_SECRET_ACCESS_KEY
-AWS_SESSION_TOKEN=
-AWS_REGION=us-east-1
-S3_BUCKET=YOUR_PRIVATE_S3_BUCKET_NAME
-
-# Render PostgreSQL
-DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
-
-# Pinecone (index created automatically)
-PINECONE_API_KEY=YOUR_PINECONE_API_KEY
-PINECONE_INDEX_NAME=atlas-rag-index
-PINECONE_CLOUD=aws
-PINECONE_REGION=us-east-1
-PINECONE_READY_TIMEOUT=180
-
-# Bedrock
-BEDROCK_EMBED_MODEL=amazon.titan-embed-text-v2:0
-BEDROCK_CHAT_MODEL=amazon.nova-lite-v1:0
-EMBED_DIM=1024
-
-# App
-HITL_ENABLED=true
-MEMORY_TURNS=6
-```
-
-If you use temporary AWS credentials, set `AWS_SESSION_TOKEN`; otherwise leave it blank. **Do not set `PINECONE_INDEX_HOST` for this auto-create version.**
-
-## 9. Initialize the database automatically
-
-Run from the project root:
+## 9. Create the database tables and demo data
 
 ```powershell
 python scripts/init_db.py
+python scripts/seed_demo.py
 ```
 
-Expected: a success message confirming the PostgreSQL database and **five tables**: `documents`, `feedback`, `audit_events`, `approvals`, and `chat_messages`. The script is safe to rerun with the supplied schema.
-
-If this fails, confirm that Render is running, the External URL is correct, the password has been updated, and your local network can reach Render.
-
-
+Both are safe to rerun.
 
 ## 10. Run the application
 
@@ -143,12 +107,13 @@ If this fails, confirm that Render is running, the External URL is correct, the 
 uvicorn app.main:app --reload
 ```
 
-Open these URLs in the browser:
-
 - **App:** http://127.0.0.1:8000
 - **API documentation:** http://127.0.0.1:8000/api/docs
-- **Liveness:** http://127.0.0.1:8000/health/live
-- **Database readiness:** http://127.0.0.1:8000/health/ready
+- **Health:** http://127.0.0.1:8000/health/live and `/health/ready`
 
-Keep the VS Code terminal running. Use **Ctrl+C** to stop the server.
+## 11. Deployment secrets
 
+The GitHub environment `production` needs the secrets listed in the "Validate Application Secrets" step of
+`.github/workflows/cicd.yaml`, plus `GROQ_API_KEY` and `ECR_REPOSITORY_NAME`. The EC2 runner needs the label
+`atlas-ec2`. Set the variable `COOKIE_SECURE=true` once HTTPS is in front. After the first deployment, run the
+seed script once against the production database to create the admin.

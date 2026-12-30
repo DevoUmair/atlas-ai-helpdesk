@@ -25,8 +25,24 @@ class Settings(BaseSettings):
     pinecone_region:str='us-east-1'
     pinecone_ready_timeout:int=180
     min_relevance:float=0.25
-    hitl_enabled:bool=True
     memory_turns:int=6
+    # Retrieval
+    retrieval_candidates:int=25
+    retrieval_top_k:int=5
+    rerank_enabled:bool=True
+    rerank_model:str='bge-reranker-v2-m3'  # hosted by Pinecone
+    rerank_min_score:float=0.02
+    # Login and limits
+    tenant_id:str='demo-workspace'
+    session_hours:int=8
+    cookie_secure:bool=False  # set true whenever the app is served over HTTPS
+    chat_per_minute:int=20
+    daily_chat_limit:int=200
+    login_per_minute:int=5
+    # Background processing and optional guardrails
+    worker_enabled:bool=True
+    nemo_enabled:bool=True  # needs GROQ_API_KEY; regex rules apply either way
+    signup_enabled:bool=True  # new accounts wait for the admin's approval
 
 
 @lru_cache

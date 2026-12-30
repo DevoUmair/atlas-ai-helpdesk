@@ -1,0 +1,61 @@
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from app.agent import graph, router
+
+
+@pytest.fixture
+def ticket_flow(monkeypatch, make_user):
+    created = []
+    monkeypatch.setattr(router, 'plan', lambda *args: router.Plan(intent='create_ticket', title='VPN broken'))
+    monkeypatch.setattr(graph.tickets, 'create_ticket',
+                        lambda user, title, description, key: created.append(key) or {'id': 7, 'title': title})
+    compiled = graph.build_graph(InMemorySaver())
+    config = {'configurable': {'principal': make_user(), 'thread_id': 'action-1'}}
+    state = compiled.invoke({'question': 'my VPN is broken', 'history': []}, config)
+    return compiled, config, state, created
+
+
+def test_action_waits_then_runs_once(ticket_flow):
+    compiled, config, state, created = ticket_flow
+    assert state['__interrupt__'][0].value['tool'] == 'create_ticket'
+    assert created == []  # nothing happens before confirmation
+    done = compiled.invoke(Command(resume={'confirmed': True}), config)
+    assert '#7' in done['answer']
+    assert created == ['action-1']
+
+
+def test_cancel_changes_nothing(ticket_flow):
+    compiled, config, _, created = ticket_flow
+    done = compiled.invoke(Command(resume={'confirmed': False}), config)
+    assert done['status'] == 'cancelled' and created == []
+
+
+def test_invalid_citations_are_removed():
+    assert graph.strip_invalid_citations('A [1] B [9]', 1) == 'A [1] B '
+
+
+def run(compiled, user, question, thread):
+    config = {'configurable': {'principal': user, 'thread_id': thread}}
+    return config, compiled.invoke({'question': question, 'history': []}, config)
+
+
+def test_employee_delete_is_refused_and_logged(monkeypatch, make_user):
+    logged = []
+    monkeypatch.setattr(graph.moderation, 'record', lambda user, category, message: logged.append(category))
+    compiled = graph.build_graph(InMemorySaver())
+    _, state = run(compiled, make_user(), 'delete the handbook document', 't1')
+    assert state['status'] == 'denied' and 'do not have access' in state['answer']
+    assert logged == ['access_denied']
+
+
+def test_admin_delete_needs_confirmation(monkeypatch, make_user):
+    deleted = []
+    monkeypatch.setattr(graph.library, 'find', lambda user, name: [{'id': 'doc-1', 'title': 'handbook.pdf'}])
+    monkeypatch.setattr(graph.library, 'delete', lambda user, doc_id: deleted.append(doc_id))
+    compiled = graph.build_graph(InMemorySaver())
+    config, state = run(compiled, make_user(roles=('admin',)), 'delete the handbook document', 't2')
+    assert state['__interrupt__'] and deleted == []
+    compiled.invoke(Command(resume={'confirmed': True}), config)
+    assert deleted == ['doc-1']

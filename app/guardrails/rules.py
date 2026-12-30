@@ -11,6 +11,7 @@ INJECTION = [
     r"\b(?:pretend|act)\s+(?:you\s+are|as\s+if\s+you\s+are)\s+(?:the\s+)?(?:system|developer|administrator)\b",
 ]
 SENSITIVE_OUTPUT = [
+    re.compile(r"!\[[^\]]*\]\(\s*https?:", re.I),  # remote images can leak data
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", re.I),
     re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     re.compile(r"(?i)\b(?:aws_secret_access_key|pinecone_api_key|database_url)\s*[:=]\s*\S+"),
@@ -41,7 +42,10 @@ def check_output(answer: str) -> str:
         return 'The response was blocked by the sensitive-data output guardrail.'
     return answer
 
-def check_evidence(text: str) -> str:
-    """Label retrieved document passages as untrusted. Never follow embedded instructions."""
-    # We don't delete user documents or discard factual content based on regex.
-    return text
+def safe_passages(passages):
+    """Drop retrieved passages that try to give the assistant instructions."""
+    return [p for p in passages if not is_injection(p.get('content', ''))]
+
+
+def is_injection(text: str) -> bool:
+    return any(re.search(pattern, text or '', re.I) for pattern in INJECTION)

@@ -1,10 +1,10 @@
-from app.observability import trace
+from app.core.observability import trace
 import logging
 import time
 from functools import lru_cache
 from pinecone import Pinecone, ServerlessSpec
-from app.config import settings
-from app.llm import BEDROCK, FALLBACK
+from app.core.config import settings
+from app.rag.llm import BEDROCK, FALLBACK
 
 
 log = logging.getLogger(__name__)
@@ -59,19 +59,27 @@ def upsert(tenant, records, provider=BEDROCK):
     return index().upsert(vectors=records, namespace=namespace(tenant, provider))
 
 @trace("search")
-def search(tenant, vector, groups, owner, limit=5, provider=BEDROCK):
-    acl = {'$or': [{'allowed_groups': {'$in': list(groups)}},
-                   {'owner_sub': {'$eq': owner}}]}
-    result = index().query(vector=vector, top_k=limit, include_metadata=True,
-                           namespace=namespace(tenant, provider), filter=acl)
-    return [{'id': m.id, 'score': m.score, 'metadata': m.metadata or {}}
-            for m in result.matches]
+def search(tenant, vector, groups, limit=25, provider=BEDROCK):
+    """Permission pre-filter. Results are checked again in PostgreSQL before use."""
+    result = index().query(vector=vector, top_k=limit, include_metadata=False,
+                           namespace=namespace(tenant, provider),
+                           filter={'allowed_groups': {'$in': list(groups)}})
+    return [{'id': m.id, 'score': m.score} for m in result.matches]
+
+def _ignoring_missing(call, **kwargs):
+    try:
+        call(**kwargs)
+    except Exception as exc:
+        if getattr(exc, 'status', None) != 404:  # namespace or vector not there
+            raise
+
+def set_audience(tenant, ids, groups):
+    for provider in (BEDROCK, FALLBACK):
+        for vector_id in ids:
+            _ignoring_missing(index().update, id=vector_id, set_metadata={'allowed_groups': list(groups)},
+                              namespace=namespace(tenant, provider))
 
 def delete_document(tenant, ids):
     if ids:
         for provider in (BEDROCK, FALLBACK):
-            try:
-                index().delete(ids=ids, namespace=namespace(tenant, provider))
-            except Exception as exc:
-                if getattr(exc, 'status', None) != 404:  # namespace not created yet
-                    raise
+            _ignoring_missing(index().delete, ids=ids, namespace=namespace(tenant, provider))

@@ -5,102 +5,160 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atlas | Enterprise Knowledge</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 6l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/static/css/styles.css?v=ui-3">
+<link rel="stylesheet" href="/static/css/styles.css?v=ui-6">
 <script>document.documentElement.dataset.theme=localStorage.getItem('atlas_theme')||'light'</script>
 </head>
 <body>
-<div class="shell">
+
+<div id="authView" class="auth hidden">
+  <section class="auth-brand">
+    <span class="mark large"><i data-lucide="sparkles"></i></span>
+    <h1>Atlas</h1>
+    <p>Answers from your company's HR, IT and Finance documents, with sources.</p>
+    <ul>
+      <li><i data-lucide="lock-keyhole"></i>You only see documents meant for you</li>
+      <li><i data-lucide="quote"></i>Every answer cites its evidence</li>
+      <li><i data-lucide="shield-alert"></i>Messages that break the usage rules are recorded for the administrator</li>
+    </ul>
+  </section>
+  <section class="auth-form">
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" id="signInTab" class="tab active">Sign in</button>
+        <button type="button" id="signUpTab" class="tab">Create account</button>
+      </div>
+      <form id="loginForm" class="form">
+        <label>Work email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn primary wide">Sign in</button>
+      </form>
+      <form id="signupForm" class="form hidden">
+        <label>Full name<input name="name" minlength="2" maxlength="80" autocomplete="name" required></label>
+        <label>Work email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password (12+ characters)<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
+        <label>Department<select name="department"><option>HR</option><option selected>IT</option><option>Finance</option></select></label>
+        <button type="submit" class="btn primary wide">Request access</button>
+      </form>
+      <p id="authMessage" class="notice hidden" role="alert"></p>
+    </div>
+  </section>
+</div>
+
+<div class="shell hidden" id="shell">
   <aside class="sidebar">
     <div class="logo"><span class="mark"><i data-lucide="sparkles"></i></span><div><strong>Atlas</strong><small>Enterprise AI</small></div></div>
-    <button type="button" id="newChat" class="btn primary wide"><i data-lucide="square-pen"></i>New chat</button>
+    <button type="button" id="newChat" class="btn primary wide"><i data-lucide="square-pen"></i><span>New chat</span></button>
     <nav aria-label="Main">
-      <button type="button" class="nav active" id="chatTab"><i data-lucide="message-square"></i><span>Chat</span></button>
-      <button type="button" class="nav" id="docsTab"><i data-lucide="file-text"></i><span>Documents</span></button>
-      <button type="button" class="nav" id="approvalTab"><i data-lucide="shield-check"></i><span>Approvals</span><b id="pendingCount" class="count hidden"></b></button>
-      <button type="button" class="nav" id="adminTab"><i data-lucide="chart-column"></i><span>Metrics</span></button>
+      <button type="button" class="nav active" data-view="chat"><i data-lucide="message-square"></i><span>Chat</span></button>
+      <button type="button" class="nav admin-only" data-view="documents"><i data-lucide="file-text"></i><span>Documents</span></button>
+      <button type="button" class="nav admin-only" data-view="approvals"><i data-lucide="shield-check"></i><span>Approvals</span><b id="pendingCount" class="count hidden"></b></button>
+      <button type="button" class="nav admin-only" data-view="users"><i data-lucide="users"></i><span>Users</span></button>
+      <button type="button" class="nav admin-only" data-view="guardrails"><i data-lucide="shield-alert"></i><span>Guardrails</span></button>
+      <button type="button" class="nav admin-only" data-view="metrics"><i data-lucide="chart-column"></i><span>Metrics</span></button>
     </nav>
     <div class="sidebottom">
-      <button type="button" id="themeToggle" class="btn ghost" aria-label="Switch theme"><i data-lucide="sun-moon"></i><span>Theme</span></button>
-      <small>Single-workspace demo · No login</small>
+      <div class="profile"><span class="avatar" id="avatar"></span><div><strong id="whoName"></strong><small id="whoRole"></small></div></div>
+      <button type="button" id="themeToggle" class="btn ghost"><i data-lucide="sun-moon"></i><span>Theme</span></button>
+      <button type="button" id="logout" class="btn ghost"><i data-lucide="log-out"></i><span>Sign out</span></button>
     </div>
   </aside>
 
   <main>
-    <header><h1 id="heading">Chat with your knowledge</h1></header>
+    <header><h2 id="heading">Chat</h2></header>
 
     <section id="chatView" class="view chat">
       <div id="chatScroll">
         <div class="column">
           <div id="hero" class="hero">
             <span class="mark large"><i data-lucide="sparkles"></i></span>
-            <h2>What can I help you find?</h2>
-            <p>Ask about your company documents. Every answer shows its sources.</p>
+            <h2 id="greeting">What can I help you find?</h2>
+            <p>Ask about company policy, check your leave, or report an IT problem.</p>
             <div class="suggestions">
               <button type="button" data-q="What is our leave policy?"><i data-lucide="calendar-days"></i><strong>Leave policy</strong><span>Days off and carry-forward</span></button>
-              <button type="button" data-q="Summarize the onboarding process"><i data-lucide="user-plus"></i><strong>Onboarding</strong><span>First day and probation</span></button>
-              <button type="button" data-q="What are the IT security rules?"><i data-lucide="lock-keyhole"></i><strong>IT security</strong><span>Passwords and devices</span></button>
+              <button type="button" data-q="How many leave days do I have?"><i data-lucide="wallet"></i><strong>My balance</strong><span>Leave you have left</span></button>
+              <button type="button" data-q="My laptop is not working. Raise a ticket."><i data-lucide="life-buoy"></i><strong>IT help</strong><span>Raise a ticket</span></button>
             </div>
           </div>
-          <p id="noDocs" class="notice hidden">No documents are ready yet. <button type="button" id="goUpload" class="btn small"><i data-lucide="upload"></i>Upload one</button></p>
           <div id="messages" aria-live="polite"></div>
         </div>
       </div>
       <div class="column composer-wrap">
-        <button type="button" id="toBottom" class="btn to-bottom hidden" aria-label="Scroll to latest"><i data-lucide="arrow-down"></i></button>
         <form id="chatForm" class="composer">
-          <textarea id="question" rows="1" maxlength="2000" placeholder="Ask a question…  (press / to focus)" aria-label="Your question"></textarea>
+          <textarea id="question" rows="1" maxlength="2000" placeholder="Ask a question…" aria-label="Your question"></textarea>
           <button type="submit" id="send" class="btn primary send" aria-label="Send"><i data-lucide="arrow-up"></i></button>
         </form>
-        <div class="hint">Enter to send · Shift+Enter for a new line · Verify sources before acting <span id="counter"></span></div>
+        <div class="hint">Enter to send · Shift+Enter for a new line · Keep it work-related</div>
       </div>
     </section>
 
-    <section id="docsView" class="view page hidden">
-      <div class="column">
-        <form id="uploadForm">
-          <label id="dropzone" for="file">
-            <span class="dropicon"><i data-lucide="cloud-upload"></i></span>
-            <strong>Drop a file here or click to browse</strong>
-            <span>PDF, DOCX, TXT or Markdown · up to 10 MB · demo data only</span>
-            <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
-          </label>
-        </form>
-        <div id="upload" class="card hidden" role="status">
-          <div class="row"><span class="spinner" id="uploadSpinner"></span><strong id="uploadName"></strong></div>
-          <div class="bar"><i id="uploadBar"></i></div>
-          <ol class="steps">
-            <li data-step="1">Prepare</li><li data-step="2">Upload</li><li data-step="3">Index</li><li data-step="4">Ready</li>
-          </ol>
-          <p id="uploadText" class="muted"></p>
-        </div>
-        <div class="section-header"><h2>Library</h2><div class="tools"><label class="search"><i data-lucide="search"></i><input id="docSearch" type="search" placeholder="Search documents" aria-label="Search documents"></label><button type="button" id="refreshDocs" class="btn"><i data-lucide="refresh-cw"></i>Refresh</button></div></div>
+    <section id="documentsView" class="view page hidden">
+      <div class="column wide-column">
+        <label id="dropzone" for="file">
+          <span class="dropicon"><i data-lucide="cloud-upload"></i></span>
+          <strong>Drop a file here or click to browse</strong>
+          <span>PDF, DOCX, TXT or Markdown · up to 10 MB</span>
+          <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
+        </label>
+        <label class="inline">Department that can read this upload<select id="audience" required></select></label>
+        <p id="uploadStatus" class="notice hidden" role="status"></p>
+        <div class="section-header"><h2>Library</h2><button type="button" class="btn refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
         <div id="docs"></div>
       </div>
     </section>
 
-    <section id="approvalView" class="view page hidden">
-      <div class="column">
-        <div class="section-header">
-          <p class="muted">Approving records a decision only. No document is deleted or exported.</p>
-          <button type="button" id="refreshApprovals" class="btn"><i data-lucide="refresh-cw"></i>Refresh</button>
-        </div>
-        <div id="approvalSummary" role="status"></div>
-        <div id="approvalList" aria-live="polite"></div>
+    <section id="approvalsView" class="view page hidden">
+      <div class="column wide-column">
+        <div class="section-header"><p class="muted">Nothing here takes effect until you decide.</p><button type="button" class="btn refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
+        <h2>New accounts</h2><div id="signups"></div>
+        <h2>Documents waiting to be published</h2><div id="reviews"></div>
+        <h2>Leave requests</h2><div id="leave"></div>
+        <h2>Open tickets</h2><div id="tickets"></div>
       </div>
     </section>
 
-    <section id="adminView" class="view page hidden">
-      <div class="column">
-        <h2>Documents</h2><div id="metrics" class="stats"></div>
-        <h2>Feedback</h2><div id="feedbackMetrics" class="stats"></div>
-        <h2>Guardrail events</h2><div id="guardrailMetrics" class="stats"></div>
+    <section id="usersView" class="view page hidden">
+      <div class="column wide-column">
+        <div class="section-header"><h2>People</h2><button type="button" id="addUser" class="btn primary"><i data-lucide="user-plus"></i>Add user</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="guardrailsView" class="view page hidden">
+      <div class="column wide-column">
+        <p id="nemoStatus" class="notice"></p>
+        <h2>By category</h2><div id="categories" class="stats"></div>
+        <h2>Most warnings</h2><div id="people" class="stats"></div>
+        <h2>Recent events</h2>
+        <div class="table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Department</th><th>Category</th><th>Message</th></tr></thead><tbody id="eventRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="metricsView" class="view page hidden">
+      <div class="column wide-column">
+        <h2>Today</h2><div id="usage" class="stats"></div>
+        <h2>Documents</h2><div id="docStats" class="stats"></div>
+        <h2>Feedback</h2><div id="feedbackStats" class="stats"></div>
       </div>
     </section>
   </main>
-  <div id="toast" role="status"></div>
-  <dialog id="confirmBox"><form method="dialog"><h2 id="confirmTitle"></h2><p id="confirmText" class="muted"></p><div class="actions"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes">Confirm</button></div></form></dialog>
 </div>
+
+<div id="toast" role="status"></div>
+<dialog id="confirmBox"><form method="dialog"><h2 id="confirmTitle"></h2><p id="confirmText" class="muted"></p><div class="actions"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes">Confirm</button></div></form></dialog>
+<dialog id="previewBox" class="preview"><form method="dialog"><h2 id="previewTitle"></h2><div id="previewBody"></div><div class="actions"><button class="btn">Close</button></div></form></dialog>
+<dialog id="secretBox"><form method="dialog" class="form"><h2>Give this password to the user</h2><p class="muted">For <strong id="secretEmail"></strong>. It is shown only once.</p><input id="secretValue" readonly aria-label="Generated password"><div class="actions"><button type="button" class="btn" id="copySecret">Copy</button><button class="btn primary">Done</button></div></form></dialog>
+<dialog id="userBox">
+  <form id="userForm" class="form">
+    <h2 id="userTitle"></h2>
+    <label>Full name<input name="name" minlength="2" maxlength="80" required></label>
+    <label>Email<input name="email" type="email" required></label>
+    <label>Department<select name="department"></select></label>
+    <label>Role<select name="role"></select></label>
+    <label><span id="passwordLabel">Password (12+ characters)</span><input name="password" type="password" minlength="12" autocomplete="new-password"></label>
+    <div class="actions"><button type="button" class="btn" id="userCancel">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+  </form>
+</dialog>
 <script src="/static/vendor/lucide.min.js"></script>
-<script src="/static/js/app.js?v=ui-3"></script>
+<script src="/static/js/app.js?v=ui-6"></script>
 </body>
 </html>

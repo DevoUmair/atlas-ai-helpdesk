@@ -1,6 +1,6 @@
 """Bedrock checks A, B and C.
 
-Usage: python test/bedrock_abc_test.py [region] [embed_model_id]   (defaults from .env)
+Usage: python tests/manual/check_bedrock_access.py [region] [embed_model_id]   (defaults from .env)
 """
 import json
 import os

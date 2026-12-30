@@ -1,7 +1,8 @@
 import json
 from functools import lru_cache
 import boto3
-from app.config import settings
+from botocore.config import Config
+from app.core.config import settings
 
 @lru_cache
 def client(service):
@@ -15,6 +16,8 @@ def client(service):
         options.update(aws_access_key_id=s.aws_access_key_id,
                        aws_secret_access_key=s.aws_secret_access_key)
        
+    options['config'] = Config(connect_timeout=5, read_timeout=60, retries={'max_attempts': 3, 'mode': 'standard'},
+                               signature_version='s3v4' if service == 's3' else None)
     return boto3.client(service, **options)
 
 

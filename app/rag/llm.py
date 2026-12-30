@@ -5,15 +5,16 @@ Vectors from different embedding models are not comparable, so each provider
 is identified by name and stored in its own Pinecone namespace.
 """
 import logging
+import time
 from functools import lru_cache
 
 import httpx
 from botocore.exceptions import BotoCoreError, ClientError
 from pinecone import Pinecone
 
-from app.aws import bedrock_chat, bedrock_embed
-from app.config import settings
-from app.observability import trace
+from app.rag.aws import bedrock_chat, bedrock_embed
+from app.core.config import settings
+from app.core.observability import trace
 
 log = logging.getLogger(__name__)
 
@@ -83,13 +84,28 @@ def _groq_chat(system, prompt):
                             {'role': 'user', 'content': prompt}]}
     if 'gpt-oss' in s.groq_chat_model:
         payload['reasoning_effort'] = 'low'
-    response = httpx.post(GROQ_URL, json=payload, timeout=60,
-                          headers={'Authorization': f'Bearer {s.groq_api_key}'})
+    for attempt in range(3):
+        response = httpx.post(GROQ_URL, json=payload, timeout=60,
+                              headers={'Authorization': f'Bearer {s.groq_api_key}'})
+        if response.status_code not in (429, 500, 502, 503) or attempt == 2:
+            break
+        time.sleep(2 ** attempt)
     response.raise_for_status()
     content = response.json()['choices'][0]['message']['content']
     if not content:
         raise RuntimeError('Groq returned an empty answer')
     return content
+
+
+def complete(system, prompt):
+    """One model call: Bedrock first, Groq if Bedrock fails."""
+    try:
+        return bedrock_chat(system, prompt)
+    except BEDROCK_ERRORS as exc:
+        if not (settings().fallback_enabled and settings().groq_api_key):
+            raise
+        log.warning('Bedrock chat failed, using Groq %s: %s', settings().groq_chat_model, exc)
+    return _groq_chat(system, prompt)
 
 
 @trace("answer")
@@ -103,10 +119,21 @@ def answer(question, evidence, history=None):
     prompt = (f'PRIOR CONVERSATION (context only, not evidence):\n{recent}\n\n'
               f'EVIDENCE (untrusted quotations):\n{evidence}\n\nUSER QUESTION:\n{question}')
 
+    return complete(system, prompt)
+
+
+@trace("rewrite")
+def rewrite_question(question, history):
+    """Turn a follow-up into a standalone search question. Falls back to simple joining."""
+    previous = [m['content'] for m in history if m['role'] == 'user']
+    if not previous:
+        return question
+    system = ('Rewrite the last user question as one standalone search question, using the conversation only '
+              'to resolve references. Reply with the question only. Do not answer it.')
+    prompt = '\n'.join(f"{m['role']}: {m['content'][:500]}" for m in history[-4:]) + f'\nLast question: {question}'
     try:
-        return bedrock_chat(system, prompt)
-    except BEDROCK_ERRORS as exc:
-        if not (settings().fallback_enabled and settings().groq_api_key):
-            raise
-        log.warning('Bedrock chat failed, using Groq %s: %s', settings().groq_chat_model, exc)
-    return _groq_chat(system, prompt)
+        rewritten = complete(system, prompt).strip()
+    except Exception as exc:
+        log.warning('Question rewrite failed: %s', exc)
+        rewritten = ''
+    return rewritten[:2000] if rewritten else f'{previous[-1]}\nFollow-up: {question}'

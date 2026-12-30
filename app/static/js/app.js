@@ -1,63 +1,120 @@
-// Simple single-workspace UI. No login, tokens, or user accounts.
+// The session is an HttpOnly cookie. Hiding screens here is cosmetic: the server checks every request.
 // All server and user text is added with textContent, never innerHTML.
 const $=id=>document.getElementById(id);
 const el=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
-// Lucide replaces <i data-lucide> placeholders with SVG icons.
 const icon=name=>{const node=el('i');node.dataset.lucide=name;return node};
 const drawIcons=()=>window.lucide&&lucide.createIcons();
-const button=(name,label,className='btn small')=>{const b=el('button',className);b.type='button';b.append(icon(name),el('span','',label));return b};
-const emptyState=(name,text)=>{const box=el('div','empty');box.append(icon(name),el('p','',text));return box};
-
-// crypto.randomUUID only exists on HTTPS and localhost, so build a UUID when it is missing.
+const button=(name,label,onClick,className='btn small')=>{const b=el('button',className);b.type='button';b.append(icon(name),el('span','',label));b.onclick=onClick;return b};
+const empty=text=>{const box=el('div','empty');box.append(icon('inbox'),el('p','',text));return box};
+const when=value=>new Date(value).toLocaleString();
+// crypto.randomUUID only exists on HTTPS and localhost.
 const newId=()=>crypto.randomUUID?crypto.randomUUID():
   '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 
-// Single-workspace conversation identifier, not an authentication token.
+let me=null,busy=false,retryKey=null;
 let conversationId=sessionStorage.getItem('atlas_conversation_id')||newId();
 sessionStorage.setItem('atlas_conversation_id',conversationId);
 
 let toastTimer;
 function toast(message,type=''){
   const box=$('toast');box.replaceChildren(icon(type==='error'?'circle-alert':'circle-check'),el('span','',message));box.className='show '+type;drawIcons();
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.className='',4000);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.className='',4500);
 }
 
-async function api(path,options={}){
-  const res=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+async function api(path,{body,headers,...options}={}){
+  const res=await fetch(path,{...options,body:body&&JSON.stringify(body),
+    headers:{'Content-Type':'application/json','X-Requested-With':'atlas',...headers}});
   const data=await res.json().catch(()=>({}));
   if(!res.ok){
-    // FastAPI validation errors (422) return a list instead of a string.
+    if(res.status===401&&me)showAuth();
     const detail=Array.isArray(data.detail)?data.detail.map(d=>d.msg).join('; '):data.detail;
     throw Error(detail||`Request failed (${res.status})`);
   }
   return data;
 }
-
-/* ---------- navigation and theme ---------- */
-const titles={chat:'Chat with your knowledge',docs:'Documents',approval:'Approval requests',admin:'Metrics'};
-function view(name){
-  Object.keys(titles).forEach(x=>{$(x+'View').classList.toggle('hidden',x!==name);$(x+'Tab').classList.toggle('active',x===name)});
-  $('heading').textContent=titles[name];
-  if(name==='docs')loadDocs();
-  if(name==='admin')loadMetrics();
-  if(name==='approval')loadApprovals();
-  if(name==='chat')checkDocs();
+// Run an action from a button, reporting any error.
+async function attempt(control,action){
+  if(control)control.disabled=true;
+  try{await action()}catch(e){toast(e.message,'error')}finally{if(control)control.disabled=false}
 }
-Object.keys(titles).forEach(name=>$(name+'Tab').onclick=()=>view(name));
+function ask(title,text){
+  const box=$('confirmBox');$('confirmTitle').textContent=title;$('confirmText').textContent=text;box.returnValue='';box.showModal();
+  return new Promise(resolve=>box.addEventListener('close',()=>resolve(box.returnValue==='yes'),{once:true}));
+}
+
+// Stored value and label of who may read a document.
+const AUDIENCES=[['hr','HR only'],['it','IT only'],['finance','Finance only'],['all-staff','All departments']];
+const departmentOptions=selected=>AUDIENCES.map(([value,label])=>new Option(label,value,false,value===selected));
+const audienceName=value=>(AUDIENCES.find(a=>a[0]===value)||[value,value])[1];
+
+/* ---------- navigation ---------- */
+const views={chat:['Chat'],documents:['Documents',()=>loadDocuments()],approvals:['Approvals',()=>loadApprovals()],
+  users:['Users',()=>loadUsers()],guardrails:['Guardrails',()=>loadGuardrails()],metrics:['Metrics',()=>loadMetrics()]};
+let current='chat';
+function view(name){
+  current=name;
+  Object.keys(views).forEach(x=>$(x+'View').classList.toggle('hidden',x!==name));
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  $('heading').textContent=views[name][0];
+  if(views[name][1])attempt(null,views[name][1]).then(drawIcons);
+}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>view(b.dataset.view));
+document.querySelectorAll('.refresh').forEach(b=>b.onclick=()=>view(current));
 $('themeToggle').onclick=()=>{
   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=theme;localStorage.setItem('atlas_theme',theme);
 };
 
-/* ---------- chat ---------- */
-let busy=false;
-const scrollDown=()=>$('chatScroll').scrollTo({top:$('chatScroll').scrollHeight,behavior:'smooth'});
+/* ---------- sign in and sign up ---------- */
+function authTab(signup){
+  $('signupForm').classList.toggle('hidden',!signup);$('loginForm').classList.toggle('hidden',signup);
+  $('signUpTab').classList.toggle('active',signup);$('signInTab').classList.toggle('active',!signup);
+  $('authMessage').classList.add('hidden');
+}
+$('signInTab').onclick=()=>authTab(false);$('signUpTab').onclick=()=>authTab(true);
+function authMessage(text){$('authMessage').textContent=text;$('authMessage').classList.remove('hidden')}
+function formData(form){return Object.fromEntries(new FormData(form))}
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();$('authMessage').classList.add('hidden');
+  try{const user=await api('/api/auth/login',{method:'POST',body:formData(e.target)});e.target.reset();start(user)}
+  catch(err){authMessage(err.message)}
+};
+$('signupForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{const r=await api('/api/auth/signup',{method:'POST',body:formData(e.target)});e.target.reset();authTab(false);authMessage(r.message)}
+  catch(err){authMessage(err.message)}
+};
+function showAuth(){
+  me=null;resetChat();['docs','userRows','eventRows'].forEach(id=>$(id).replaceChildren());
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  $('shell').classList.add('hidden');$('authView').classList.remove('hidden');drawIcons();
+}
+function start(user){
+  // A different person on this browser starts a new conversation.
+  if(sessionStorage.getItem('atlas_user')!==user.email){
+    conversationId=newId();sessionStorage.setItem('atlas_conversation_id',conversationId);
+    sessionStorage.setItem('atlas_user',user.email);
+  }
+  me=user;
+  $('authView').classList.add('hidden');$('shell').classList.remove('hidden');
+  $('whoName').textContent=user.name;$('whoRole').textContent=`${user.department} · ${user.admin?'Admin':'Employee'}`;
+  $('avatar').textContent=user.name.slice(0,1).toUpperCase();
+  $('greeting').textContent=`Hi ${user.name.split(' ')[0]}, what can I help you with?`;
+  document.querySelectorAll('.admin-only').forEach(n=>n.classList.toggle('hidden',!user.admin));
+  view('chat');restoreConversation();
+  if(user.admin){
+    $('audience').replaceChildren(new Option('Choose a department…',''),...departmentOptions());
+    refreshPending();
+  }
+  drawIcons();
+}
+$('logout').onclick=async()=>{await attempt(null,()=>api('/api/auth/logout',{method:'POST'}));showAuth()};
 
-// Minimal, safe formatting: paragraphs, lists and **bold**.
+/* ---------- chat ---------- */
+const scrollDown=()=>$('chatScroll').scrollTo({top:$('chatScroll').scrollHeight,behavior:'smooth'});
 function inline(node,text){
   text.split(/(\*\*[^*]+\*\*)/).forEach(part=>{
-    if(/^\*\*[^*]+\*\*$/.test(part))node.append(el('strong','',part.slice(2,-2)));
-    else node.append(part);
+    if(/^\*\*[^*]+\*\*$/.test(part))node.append(el('strong','',part.slice(2,-2)));else node.append(part);
   });
 }
 function format(target,text){
@@ -73,7 +130,6 @@ function format(target,text){
     if(line.trim()){const p=el('p');inline(p,line.replace(/^#+\s*/,''));target.append(p)}
   });
 }
-
 function addTurn(role){
   $('hero').classList.add('hidden');
   const turn=el('div','turn '+role),bubble=el('div','bubble');
@@ -81,254 +137,266 @@ function addTurn(role){
   turn.append(bubble);$('messages').append(turn);
   return bubble;
 }
-function addMessage(content,role,sources=[],live=false){
-  const bubble=addTurn(role);
+function addMessage(content,role,result={},live=false){
+  const bubble=addTurn(role),sources=result.sources||[];
+  if(result.status==='warning'||result.status==='denied')bubble.classList.add(result.status);
   if(role==='user')bubble.textContent=content;else format(bubble,content);
   if(sources.length){
     const wrap=el('div','sources');
     sources.forEach(s=>{
       const details=el('details');
-      details.append(el('summary','',`[${s.index}] ${s.title} · page ${s.page}`),el('p','',s.excerpt));
+      details.append(el('summary','',`[${s.index}] ${s.title} · page ${s.page}${s.section?' · '+s.section:''}`),el('p','',s.excerpt));
       wrap.append(details);
     });
     bubble.append(wrap);
   }
-  if(role==='assistant'&&live){
+  if(live&&result.status==='needs_confirmation')bubble.append(confirmation(result.action_id));
+  if(live&&sources.length){
     const actions=el('div','actions');
-    const copy=button('copy','Copy');
-    copy.onclick=async()=>{await navigator.clipboard.writeText(content);toast('Answer copied')};
-    actions.append(copy);
-    if(sources.length){
-      const like=button('thumbs-up','Helpful');
-      like.onclick=async()=>{like.disabled=true;try{await api('/api/feedback',{method:'POST',body:JSON.stringify({rating:1})});toast('Feedback saved')}catch(e){like.disabled=false;toast(e.message,'error')}};
-      actions.append(like);
-    }
-    bubble.append(actions);
+    const like=button('thumbs-up','Helpful',()=>attempt(like,async()=>{await api('/api/feedback',{method:'POST',body:{rating:1}});toast('Feedback saved')}));
+    actions.append(like);bubble.append(actions);
   }
   drawIcons();scrollDown();
   return bubble;
 }
-
-function showTyping(){
-  const bubble=addTurn('assistant');
-  const dots=el('div','typing');dots.append(el('i'),el('i'),el('i'));
-  const label=el('span','','Searching your documents…');dots.append(label);bubble.append(dots);
-  const timers=[setTimeout(()=>label.textContent='Writing the answer…',2500),
-                setTimeout(()=>label.textContent='Still working, please wait…',12000)];
-  drawIcons();scrollDown();
-  return ()=>{timers.forEach(clearTimeout);bubble.parentElement.remove()};
+function confirmation(actionId){
+  const actions=el('div','actions');
+  const decide=confirmed=>async()=>{
+    actions.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{
+      const r=await api(`/api/actions/${actionId}/decision`,{method:'POST',body:{confirmed}});
+      actions.remove();addMessage(r.answer,'assistant',r);
+    }catch(e){toast(e.message,'error');actions.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  };
+  actions.append(button('check','Confirm',decide(true),'btn small good'),button('x','Cancel',decide(false),'btn small bad'));
+  return actions;
 }
-
-function autoGrow(){const box=$('question');box.style.height='auto';box.style.height=Math.min(box.scrollHeight,160)+'px';$('counter').textContent=box.value.length>1500?`· ${box.value.length}/2000`:''}
+function autoGrow(){const box=$('question');box.style.height='auto';box.style.height=Math.min(box.scrollHeight,160)+'px'}
 $('question').oninput=autoGrow;
 $('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('chatForm').requestSubmit()}};
-
 $('chatForm').onsubmit=async e=>{
   e.preventDefault();
   const question=$('question').value.trim();
   if(busy||!question)return;
   if(question.length<3){toast('Please type at least 3 characters','error');return}
-  busy=true;$('send').disabled=true;$('newChat').disabled=true;
+  busy=true;$('send').disabled=true;
   addMessage(question,'user');$('question').value='';autoGrow();
-  const stopTyping=showTyping();
+  const typing=addTurn('assistant');typing.append(el('div','typing','Thinking…'));drawIcons();scrollDown();
+  const key=retryKey||newId();retryKey=null;
   try{
-    const r=await api('/api/chat',{method:'POST',body:JSON.stringify({question,conversation_id:conversationId})});
-    stopTyping();
-    const bubble=addMessage(r.answer,'assistant',r.sources,true);
-    if(r.status==='pending_approval'){
-      const review=button('shield-check','Review approval request');review.onclick=()=>view('approval');
-      bubble.append(review);drawIcons();refreshPending();
-    }
+    const r=await api('/api/chat',{method:'POST',headers:{'Idempotency-Key':key},body:{question,conversation_id:conversationId}});
+    typing.parentElement.remove();addMessage(r.answer,'assistant',r,true);
   }catch(err){
-    stopTyping();
-    const bubble=addTurn('assistant');bubble.classList.add('error');
-    const retry=button('rotate-ccw','Try again');
-    retry.onclick=()=>{if(busy)return;bubble.parentElement.previousElementSibling.remove();bubble.parentElement.remove();$('question').value=question;$('chatForm').requestSubmit()};
-    bubble.append(el('p','',err.message),retry);drawIcons();scrollDown();
-  }finally{
-    busy=false;$('send').disabled=false;$('newChat').disabled=false;$('question').focus();
-  }
+    typing.replaceChildren(el('p','',err.message),button('rotate-ccw','Try again',()=>{
+      if(busy)return;
+      typing.parentElement.previousElementSibling.remove();typing.parentElement.remove();
+      $('question').value=question;retryKey=key;$('chatForm').requestSubmit();
+    }));
+    typing.classList.add('error');drawIcons();
+  }finally{busy=false;$('send').disabled=false;$('question').focus()}
 };
-
 function resetChat(){$('messages').replaceChildren();$('hero').classList.remove('hidden')}
-$('newChat').onclick=()=>{
-  conversationId=newId();sessionStorage.setItem('atlas_conversation_id',conversationId);
-  resetChat();view('chat');$('question').focus();
-};
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('question').value=b.dataset.q;autoGrow();$('chatForm').requestSubmit()});
-
-// Restore the current conversation after a page refresh.
-(async()=>{
-  const id=conversationId;
+async function restoreConversation(){
+  const id=conversationId;resetChat();
   try{
     const r=await api(`/api/conversations/${id}/messages`);
-    if(id===conversationId&&!$('messages').children.length)r.messages.forEach(m=>addMessage(m.content,m.role));
+    if(id===conversationId)r.messages.forEach(m=>addMessage(m.content,m.role));
   }catch(e){console.warn('Could not restore the conversation:',e.message)}
-})();
-
-/* ---------- documents ---------- */
-let uploading=false;
-function setStep(step,text,percent){
-  document.querySelectorAll('.steps li').forEach(li=>{
-    const n=Number(li.dataset.step);
-    li.className=n<step||step===4?'done':n===step?'active':'';
-  });
-  $('uploadText').textContent=text;
-  $('uploadBar').style.width=percent+'%';
-  $('uploadBar').parentElement.classList.toggle('busy',step===1||step===3);
 }
-function putFile(url,headers,file,onProgress){
+$('newChat').onclick=()=>{conversationId=newId();sessionStorage.setItem('atlas_conversation_id',conversationId);resetChat();view('chat');$('question').focus()};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('question').value=b.dataset.q;autoGrow();$('chatForm').requestSubmit()});
+
+/* ---------- shared cards ---------- */
+function record(title,detail,...controls){
+  const card=el('div','card record'),text=el('div'),side=el('div','actions');
+  text.append(el('strong','',title),el('small','',detail));side.append(...controls);card.append(text,side);
+  return card;
+}
+function fill(id,nodes,message){$(id).replaceChildren(...(nodes.length?nodes:[empty(message)]))}
+const badge=status=>el('span','badge '+status,status.replaceAll('_',' '));
+
+/* ---------- documents (admin) ---------- */
+let replacing=null,uploading=false;
+function postFile(url,fields,file,onProgress){
   return new Promise((resolve,reject)=>{
-    const xhr=new XMLHttpRequest();xhr.open('PUT',url);
-    Object.entries(headers).forEach(([k,v])=>xhr.setRequestHeader(k,v));
-    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total)};
+    const form=new FormData();
+    Object.entries(fields).forEach(([k,v])=>form.append(k,v));
+    form.append('file',file); // S3 requires the file last
+    const xhr=new XMLHttpRequest();xhr.open('POST',url);
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(100*e.loaded/e.total))};
     xhr.onload=()=>xhr.status<300?resolve():reject(Error('S3 upload failed'));
-    xhr.onerror=()=>reject(Error('Could not reach S3. Check the bucket CORS settings.'));
-    xhr.send(file);
+    xhr.onerror=()=>reject(Error('Could not reach S3. Check that the bucket CORS rules allow POST.'));
+    xhr.send(form);
   });
 }
 async function uploadFile(file){
+  const replaces=replacing;replacing=null;
   if(uploading||!file)return;
+  if(!replaces&&!$('audience').value){toast('Choose which department can read this document first','error');$('file').value='';return}
   if(!/\.(pdf|docx|txt|md)$/i.test(file.name)){toast('Allowed types: PDF, DOCX, TXT, MD','error');return}
   if(file.size>10485760){toast('Maximum file size is 10 MB','error');return}
-  uploading=true;$('dropzone').classList.add('busy');$('file').disabled=true;
-  $('upload').classList.remove('hidden');$('uploadSpinner').classList.remove('hidden');$('uploadName').textContent=file.name;
+  uploading=true;const status=$('uploadStatus');status.classList.remove('hidden');
   try{
-    setStep(1,'Preparing a secure upload link…',8);
-    const r=await api('/api/documents/uploads',{method:'POST',body:JSON.stringify({filename:file.name})});
-    setStep(2,'Uploading…',15);
-    await putFile(r.upload_url,r.headers,file,done=>setStep(2,`Uploading… ${Math.round(done*100)}%`,15+done*50));
-    setStep(3,'Reading and indexing the document. This can take a minute…',80);
-    await api('/api/documents/complete',{method:'POST',body:JSON.stringify({document_id:r.document_id})});
-    setStep(4,'Ready. You can now ask questions about it.',100);
-    toast('Document indexed');
-  }catch(err){
-    $('uploadText').textContent=`Upload failed: ${err.message}`;
-    $('uploadBar').parentElement.classList.remove('busy');
-    toast(err.message,'error');
-  }finally{
-    uploading=false;$('dropzone').classList.remove('busy');$('file').disabled=false;$('file').value='';
-    $('uploadSpinner').classList.add('hidden');loadDocs();
-  }
+    status.textContent=`Preparing ${file.name}…`;
+    const r=await api('/api/documents/uploads',{method:'POST',headers:{'Idempotency-Key':newId()},body:{filename:file.name,audience:$('audience').value||'all-staff',replaces}});
+    await postFile(r.upload_url,r.fields,file,p=>status.textContent=`Uploading ${file.name}: ${p}%`);
+    await api(`/api/documents/${r.document_id}/complete`,{method:'POST'});
+    status.textContent=`${file.name} is being indexed. Refresh in a moment, then publish it.`;
+  }catch(err){status.textContent=`Upload failed: ${err.message}`}
+  finally{uploading=false;$('file').value='';await attempt(null,loadDocuments)}
 }
-$('uploadForm').onsubmit=e=>e.preventDefault();
 $('file').onchange=()=>uploadFile($('file').files[0]);
+$('file').onclick=e=>{if(e.isTrusted)replacing=null};
 ['dragenter','dragover','dragleave','drop'].forEach(type=>$('dropzone').addEventListener(type,e=>{
-  e.preventDefault();
-  $('dropzone').classList.toggle('over',type==='dragenter'||type==='dragover');
-  if(type==='drop')uploadFile(e.dataTransfer.files[0]);
+  e.preventDefault();$('dropzone').classList.toggle('over',type==='dragenter'||type==='dragover');
+  if(type==='drop'){replacing=null;uploadFile(e.dataTransfer.files[0])}
 }));
-// Stop a file dropped outside the box from replacing the page.
 ['dragover','drop'].forEach(type=>window.addEventListener(type,e=>e.preventDefault()));
 
-const skeletons=()=>[el('div','skeleton'),el('div','skeleton'),el('div','skeleton')];
-let documents=[];
-function renderDocs(){
-  const term=$('docSearch').value.trim().toLowerCase();
-  const shown=documents.filter(d=>d.title.toLowerCase().includes(term));
-  if(!shown.length){$('docs').replaceChildren(emptyState('inbox',documents.length?'No documents match your search.':'No documents yet. Upload one above.'));drawIcons();return}
-  $('docs').replaceChildren(...shown.map(d=>{
-    const row=el('div','card doc'),info=el('div','row'),tile=el('span','tile'),text=el('div');
-    tile.append(icon('file-text'));
-    text.append(el('strong','',d.title),el('small','',`Version ${d.current_version} · ${new Date(d.created_at).toLocaleString()}`));
-    info.append(tile,text);
-    row.append(info,el('span','badge '+d.status,d.status));
+async function preview(d){
+  const r=await api(`/api/documents/${d.id}/preview`);
+  $('previewTitle').textContent=d.title;
+  $('previewBody').replaceChildren(...r.chunks.map(c=>{const box=el('div','card');box.append(el('strong','',`Page ${c.page} · ${c.section}`),el('p','',c.content));return box}));
+  $('previewBox').showModal();
+}
+function publishButton(d,reload){
+  return button('check','Publish',e=>attempt(e.currentTarget,async()=>{await api(`/api/documents/${d.id}/publish`,{method:'POST'});toast('Published');await reload()}),'btn small good');
+}
+async function loadDocuments(){
+  const {documents}=await api('/api/documents');
+  fill('docs',documents.map(d=>{
+    const audience=el('select','compact');
+    audience.append(...departmentOptions(d.allowed_groups[0]));
+    audience.onchange=()=>attempt(audience,async()=>{await api(`/api/documents/${d.id}/audience`,{method:'POST',body:{audience:audience.value}});toast('Audience updated')});
+    const controls=[badge(d.status),audience];
+    if(['review','published'].includes(d.status))controls.push(button('eye','Read',e=>attempt(e.currentTarget,()=>preview(d))));
+    if(d.status==='review')controls.push(publishButton(d,loadDocuments));
+    if(d.status==='published')controls.push(button('upload','New version',()=>{replacing=d.id;$('file').click()}));
+    if(['failed','pending'].includes(d.status))controls.push(button('rotate-ccw','Retry',e=>attempt(e.currentTarget,async()=>{await api(`/api/documents/${d.id}/complete`,{method:'POST'});await loadDocuments()})));
+    controls.push(button('trash-2','Delete',async e=>{
+      const control=e.currentTarget;
+      if(!await ask(`Delete "${d.title}"?`,'The file is removed from S3 and from search. This cannot be undone.'))return;
+      attempt(control,async()=>{await api(`/api/documents/${d.id}`,{method:'DELETE'});toast('Deleted');await loadDocuments()});
+    },'btn small bad'));
+    const note=d.warnings?` · ⚠ ${d.warnings}`:'';
+    return record(d.title,`Version ${d.current_version} · ${when(d.created_at)}${note}`,...controls);
+  }),'No documents yet. Upload one above.');
+  drawIcons();
+}
+
+/* ---------- approvals (admin) ---------- */
+function showPending(data){
+  const count=data.signups.length+data.documents.length+data.leave.length;
+  $('pendingCount').textContent=count;$('pendingCount').classList.toggle('hidden',!count);
+}
+async function refreshPending(){try{showPending(await api('/api/admin/approvals'))}catch(e){console.warn(e.message)}}
+const decision=(label,iconName,kind,path,method,body)=>button(iconName,label,async e=>{
+  const control=e.currentTarget;
+  if(!await ask(`${label}?`,'This takes effect immediately.'))return;
+  attempt(control,async()=>{await api(path,{method,body});await loadApprovals()});
+},'btn small '+kind);
+async function loadApprovals(){
+  const r=await api('/api/admin/approvals');showPending(r);
+  fill('signups',r.signups.map(u=>{
+    const department=el('select','compact');
+    ['HR','IT','Finance'].forEach(d=>department.append(new Option(d,d,false,d===u.department)));
+    const approve=button('check','Approve account',async e=>{
+      const control=e.currentTarget;
+      if(!await ask(`Approve ${u.name} for ${department.value}?`,`They will be able to read ${department.value} documents.`))return;
+      attempt(control,async()=>{await api(`/api/admin/users/${u.id}`,{method:'PATCH',body:{active:true,department:department.value}});await loadApprovals()});
+    },'btn small good');
+    return record(u.name,`${u.email} · asked for ${u.department} · ${when(u.created_at)}`,department,approve,
+      decision('Reject account','x','bad',`/api/admin/users/${u.id}`,'DELETE'));
+  }),'No one is waiting.');
+  fill('reviews',r.documents.map(d=>record(d.title,`${audienceName(d.allowed_groups[0])}${d.warnings?' · ⚠ '+d.warnings:''}`,
+    button('eye','Read',e=>attempt(e.currentTarget,()=>preview(d))),publishButton(d,loadApprovals))),'Nothing to publish.');
+  fill('leave',r.leave.map(x=>record(`${x.requester}: ${x.leave_type} leave, ${x.days} day(s)`,`${x.start_date} to ${x.end_date}`,
+    decision('Approve leave','check','good',`/api/admin/leave/${x.id}/decision`,'POST',{approve:true}),
+    decision('Reject leave','x','bad',`/api/admin/leave/${x.id}/decision`,'POST',{approve:false}))),'No leave requests.');
+  fill('tickets',r.tickets.map(t=>record(`#${t.id} ${t.title}`,`${t.requester} · ${t.description||when(t.created_at)}`,
+    decision('Close ticket','check','good',`/api/admin/tickets/${t.id}/close`,'POST'))),'No open tickets.');
+  drawIcons();
+}
+
+/* ---------- users (admin CRUD) ---------- */
+let editing=null,userOptions={departments:[],roles:[]};
+function openUser(user){
+  editing=user;const form=$('userForm');form.reset();
+  $('userTitle').textContent=user?'Edit user':'Add user';
+  form.department.replaceChildren(...userOptions.departments.map(d=>new Option(d,d)));
+  form.role.replaceChildren(...userOptions.roles.map(r=>new Option(r,r)));
+  form.email.disabled=!!user;
+  $('passwordLabel').textContent=user?'New password (leave empty to keep)':'Password (leave empty to generate one)';
+  if(user){form.name.value=user.name;form.email.value=user.email;form.department.value=user.department;form.role.value=user.roles.includes('admin')?'admin':'employee'}
+  $('userBox').showModal();
+}
+$('addUser').onclick=()=>openUser(null);
+$('userCancel').onclick=()=>$('userBox').close();
+$('userForm').onsubmit=async e=>{
+  e.preventDefault();const body=formData(e.target);
+  if(!body.password)delete body.password;
+  try{
+    const email=editing?editing.email:body.email;
+    const r=await api(editing?`/api/admin/users/${editing.id}`:'/api/admin/users',{method:editing?'PATCH':'POST',body});
+    $('userBox').close();toast('Saved');await loadUsers();
+    if(r.password)showPassword(email,r.password);
+  }catch(err){toast(err.message,'error')}
+};
+function showPassword(email,password){
+  $('secretEmail').textContent=email;$('secretValue').value=password;$('secretBox').showModal();
+}
+$('copySecret').onclick=()=>attempt(null,async()=>{
+  $('secretValue').select();
+  if(navigator.clipboard)await navigator.clipboard.writeText($('secretValue').value);else document.execCommand('copy');
+  toast('Password copied');
+});
+$('secretBox').onclose=()=>{$('secretValue').value=''};
+async function loadUsers(){
+  const r=await api('/api/admin/users');userOptions=r;
+  $('userRows').replaceChildren(...r.users.map(u=>{
+    const row=el('tr'),status=u.pending?'pending':u.active?'active':'disabled',controls=el('td','actions');
+    const patch=body=>e=>attempt(e.currentTarget,async()=>{await api(`/api/admin/users/${u.id}`,{method:'PATCH',body});await loadUsers()});
+    controls.append(button('pencil','Edit',()=>openUser(u)),
+      button('key-round','New password',async e=>{
+        const control=e.currentTarget;
+        if(!await ask(`Reset the password for ${u.name}?`,'They are signed out and the old password stops working.'))return;
+        attempt(control,async()=>{const r=await api(`/api/admin/users/${u.id}`,{method:'PATCH',body:{reset_password:true}});showPassword(u.email,r.password)});
+      }),
+      button(u.active?'ban':'check',u.active?'Disable':'Enable',patch({active:!u.active})),
+      button('trash-2','Delete',async e=>{
+        const control=e.currentTarget;
+        if(!await ask(`Delete ${u.name}?`,'Their chats, tickets and leave records are removed. This cannot be undone.'))return;
+        attempt(control,async()=>{await api(`/api/admin/users/${u.id}`,{method:'DELETE'});await loadUsers()});
+      },'btn small bad'));
+    const state=el('td');state.append(badge(status));
+    row.append(el('td','',u.name),el('td','',u.email),el('td','',u.department),el('td','',u.roles.includes('admin')?'Admin':'Employee'),state,controls);
     return row;
   }));
   drawIcons();
 }
-async function loadDocs(){
-  if(!$('docs').children.length)$('docs').replaceChildren(...skeletons());
-  try{documents=(await api('/api/documents')).documents;renderDocs()}
-  catch(e){$('docs').replaceChildren(emptyState('triangle-alert',e.message));drawIcons()}
-}
-$('refreshDocs').onclick=()=>{$('docs').replaceChildren();loadDocs()};
-$('docSearch').oninput=renderDocs;
-// Tell people on the chat screen when there is nothing to search yet.
-async function checkDocs(){
-  try{const r=await api('/api/documents');$('noDocs').classList.toggle('hidden',r.documents.some(d=>d.status==='ready'))}
-  catch(e){console.warn(e.message)}
-}
-$('goUpload').onclick=()=>view('docs');
 
-/* ---------- metrics ---------- */
-function stats(id,rows,label){
-  if(!rows.length){$(id).replaceChildren(el('span','muted','Nothing recorded yet.'));return}
-  $(id).replaceChildren(...rows.map(row=>{
-    const card=el('div','card');card.append(icon({metrics:'file-text',feedbackMetrics:'thumbs-up',guardrailMetrics:'shield-check'}[id]),el('strong','',row.total),el('span','',label(row)));return card;
+/* ---------- guardrails and metrics (admin) ---------- */
+function stats(id,items){
+  if(!items.length){$(id).replaceChildren(el('span','muted','Nothing recorded yet.'));return}
+  $(id).replaceChildren(...items.map(([value,label])=>{const card=el('div','card');card.append(el('strong','',value),el('span','',label));return card}));
+}
+async function loadGuardrails(){
+  const r=await api('/api/admin/guardrails');
+  $('nemoStatus').textContent=r.nemo_enabled?'NeMo Guardrails is on, together with the built-in rules.':'NeMo Guardrails is off (no GROQ_API_KEY or disabled). Only the built-in rules apply.';
+  stats('categories',r.categories.map(c=>[c.total,c.category.replaceAll('_',' ')]));
+  stats('people',r.people.map(p=>[p.total,`${p.user_name} (${p.department})`]));
+  $('eventRows').replaceChildren(...r.events.map(x=>{
+    const row=el('tr'),cell=el('td');cell.append(badge(x.category));
+    row.append(el('td','',when(x.created_at)),el('td','',x.user_name),el('td','',x.department),cell,el('td','',x.message));
+    return row;
   }));
 }
 async function loadMetrics(){
-  ['metrics','feedbackMetrics','guardrailMetrics'].forEach(id=>$(id).replaceChildren(el('div','skeleton')));
-  try{
-    const [m,g]=await Promise.all([api('/api/admin/metrics'),api('/api/admin/guardrails')]);
-    stats('metrics',m.documents,r=>`${r.status} documents`);
-    stats('feedbackMetrics',m.feedback,r=>r.rating>0?'helpful':r.rating<0?'not helpful':'neutral');
-    stats('guardrailMetrics',g.events,r=>r.action.replaceAll('_',' '));
-    drawIcons();
-  }catch(e){
-    ['metrics','feedbackMetrics','guardrailMetrics'].forEach(id=>$(id).replaceChildren(el('span','muted',e.message)));
-  }
+  const r=await api('/api/admin/metrics');
+  stats('usage',[[r.usage.active_users,'active users'],[r.usage.questions_today,'questions in 24 hours'],[r.usage.warnings_today,'warnings in 24 hours']]);
+  stats('docStats',r.documents.map(d=>[d.total,`${d.status} documents`]));
+  stats('feedbackStats',r.feedback.map(f=>[f.total,f.rating>0?'helpful':f.rating<0?'not helpful':'neutral']));
 }
 
-/* ---------- admin approval workflow ---------- */
-function showPending(count){$('pendingCount').textContent=count;$('pendingCount').classList.toggle('hidden',!count)}
-async function refreshPending(){
-  try{showPending((await api('/api/approvals')).approvals.filter(a=>a.status==='pending').length)}
-  catch(e){console.warn(e.message)}
-}
-function ask(title,text){
-  const box=$('confirmBox');$('confirmTitle').textContent=title;$('confirmText').textContent=text;box.returnValue='';box.showModal();
-  return new Promise(resolve=>box.addEventListener('close',()=>resolve(box.returnValue==='yes'),{once:true}));
-}
-async function loadApprovals(){
-  const root=$('approvalList');root.replaceChildren(...skeletons());
-  try{
-    const response=await api('/api/approvals');
-    if(!Array.isArray(response.approvals))throw Error('Unexpected API response: approvals list missing');
-    const approvals=response.approvals;
-    const pending=approvals.filter(a=>a.status==='pending').length;
-    showPending(pending);
-    $('approvalSummary').textContent=`${pending} pending · ${approvals.length} total (most recent 100)`;
-    root.replaceChildren();
-    if(!approvals.length){root.append(emptyState('inbox','No approval requests yet. Try asking the chatbot to delete a document.'));drawIcons();return}
-    for(const a of approvals){
-      const card=el('article','card'),header=el('div','section-header');
-      header.append(el('strong','',a.question),el('span','badge '+a.status,a.status));
-      card.append(header,el('p','muted',`Requested by ${a.requester} · ${new Date(a.created_at).toLocaleString()}`));
-      if(a.status==='pending'){
-        const actions=el('div','actions');
-        for(const [label,approve] of [['Approve',true],['Reject',false]]){
-          const choice=button(approve?'check':'x',label,'btn '+(approve?'approve-button':'reject-button'));
-          choice.onclick=async()=>{
-            if(!await ask(`${label} this request?`,'This records a decision only and does not execute the requested action.'))return;
-            actions.querySelectorAll('button').forEach(b=>b.disabled=true);
-            try{
-              const r=await api(`/api/approvals/${encodeURIComponent(a.id)}/decision`,{method:'POST',body:JSON.stringify({approve})});
-              toast(`Request ${r.status}. No action executed.`);await loadApprovals();
-            }catch(e){toast(e.message,'error');actions.querySelectorAll('button').forEach(b=>b.disabled=false)}
-          };
-          actions.append(choice);
-        }
-        card.append(actions);
-      }else{
-        card.append(el('p','muted',`Reviewed by ${a.reviewer||'unknown'} · ${a.reviewed_at?new Date(a.reviewed_at).toLocaleString():''} · No action executed`));
-      }
-      root.append(card);
-    }
-    drawIcons();
-  }catch(e){
-    root.replaceChildren(emptyState('triangle-alert',`Unable to load approvals: ${e.message}`));drawIcons();
-    console.error('Approvals loading failed:',e);
-  }
-}
-$('refreshApprovals').onclick=loadApprovals;
-
-/* ---------- start ---------- */
-const nearBottom=()=>$('chatScroll').scrollHeight-$('chatScroll').scrollTop-$('chatScroll').clientHeight<120;
-$('chatScroll').onscroll=()=>$('toBottom').classList.toggle('hidden',nearBottom());
-$('toBottom').onclick=scrollDown;
-document.addEventListener('keydown',e=>{
-  if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();view('chat');$('question').focus()}
-});
-drawIcons();checkDocs();refreshPending();
+drawIcons();
+api('/api/auth/me').then(start).catch(showAuth);

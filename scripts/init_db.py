@@ -13,7 +13,9 @@ import os
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / '.env')
 SCHEMA = ROOT / 'infra' / 'schema.sql'
-REQUIRED = ('documents', 'feedback', 'audit_events', 'approvals', 'chat_messages')
+REQUIRED = ('documents', 'feedback', 'audit_events', 'chat_messages', 'users', 'sessions',
+            'doc_chunks', 'conversations', 'idempotency_keys', 'pending_actions',
+            'leave_balances', 'leave_requests', 'tickets', 'guardrail_events')
 
 
 def main():

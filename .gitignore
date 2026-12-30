@@ -224,3 +224,4 @@ __marimo__/
 
 # Local SQL sessions
 *.session.sql
+tests/evals/reports/
