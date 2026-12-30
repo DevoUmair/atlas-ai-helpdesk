@@ -23,6 +23,10 @@ concurrency:
   group: atlas-${{ github.event_name == 'pull_request' && github.ref || 'deployment' }}
   cancel-in-progress: false
 
+# Change to "true" to run the evaluations before each deployment.
+env:
+  RUN_EVALS: "false"
+
 jobs:
 
   # ==========================================
@@ -71,22 +75,6 @@ jobs:
         continue-on-error: true
         run: pip-audit -r requirements.txt
 
-      # Optional quality gate. Set the repository variable RUN_EVALS=true and add
-      # repository secrets that point at a test environment with published documents.
-      - name: DeepEval Quality Gate
-        if: vars.RUN_EVALS == 'true'
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
-          DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
-          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
-          PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: deepeval test run tests/evals/test_deepeval.py
-
   # ==========================================
   # 2. CONTINUOUS DELIVERY - BUILD AND PUSH ECR
   # ==========================================
@@ -101,6 +89,30 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      # Optional quality gate: a failed evaluation stops the release. RUN_EVALS at the top of
+      # this file turns it on. It uses the live documents and demo users, read-only.
+      - name: Set up Python
+        if: env.RUN_EVALS == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Evaluations
+        if: env.RUN_EVALS == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          pip install -r requirements.txt
+          python -m tests.evals.runner.eval_runner
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -212,6 +224,10 @@ jobs:
           BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
           EMBED_DIM: ${{ secrets.EMBED_DIM }}
 
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
           PINECONE_CLOUD: ${{ secrets.PINECONE_CLOUD }}
@@ -223,9 +239,6 @@ jobs:
           RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
           RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
           RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
-
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
 
         run: |
           set -euo pipefail
@@ -247,8 +260,6 @@ jobs:
             RIUS_API_KEY
             RIUS_SERVICE_NAME
             RIUS_DISABLED
-            RIUS_CAPTURE_CONTENT
-            MEMORY_TURNS
           )
 
           for name in "${REQUIRED[@]}"; do
@@ -257,6 +268,12 @@ jobs:
               exit 1
             fi
           done
+
+          # Answers come from the first of these models that works, so one key is enough.
+          if [ -z "${GOOGLE_API_KEY:-}${OPENROUTER_API_KEY:-}${GROQ_API_KEY:-}" ]; then
+            echo "::error::Add at least one of GOOGLE_API_KEY, OPENROUTER_API_KEY or GROQ_API_KEY"
+            exit 1
+          fi
 
           echo "All required application secrets are available"
 
@@ -302,7 +319,7 @@ jobs:
           BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
           EMBED_DIM: ${{ secrets.EMBED_DIM }}
 
-          # Chat models (optional; a missing key skips that provider)
+          # Chat models, tried in this order (a missing key skips that one)
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -321,10 +338,6 @@ jobs:
           RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
           RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
           RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
-
-          # Application
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
 
           # Set the environment variable COOKIE_SECURE=true once HTTPS is in front.
           COOKIE_SECURE: ${{ vars.COOKIE_SECURE || 'false' }}
@@ -355,8 +368,6 @@ jobs:
             -e RIUS_API_KEY \
             -e RIUS_SERVICE_NAME \
             -e RIUS_DISABLED \
-            -e RIUS_CAPTURE_CONTENT \
-            -e MEMORY_TURNS \
             -e COOKIE_SECURE \
             -p 8000:8000 \
             "$IMAGE"
@@ -380,12 +391,20 @@ jobs:
             exit 1
           fi
 
-          curl --fail --silent --show-error \
-            --retry 5 \
+          # Loading the AI libraries takes a while on a small server, so keep trying for about
+          # 2 minutes. Print the logs on failure, because Roll Back removes the container.
+          if ! curl --fail --silent --show-error \
+            --retry 40 \
             --retry-all-errors \
             --retry-delay 3 \
+            --max-time 10 \
             http://127.0.0.1:8000/health/ready \
-            > /dev/null
+            > /dev/null; then
+
+            echo "::error::The application did not become ready"
+            docker logs --tail 100 atlas-enterprise-ai
+            exit 1
+          fi
 
           echo "Atlas Enterprise AI deployed successfully"
 
@@ -403,6 +422,11 @@ jobs:
       # CLEANUP
       # ----------------------------------------
 
+      # Every release adds an image of about 1 GB. Docker refuses to delete one that a container
+      # uses, so the running version and the one kept for Roll Back stay.
       - name: Clean Unused Docker Images
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
         run: |
           docker image prune -f
+          docker images "${IMAGE%:*}" --format '{{.Repository}}:{{.Tag}}' | xargs -r docker rmi || true
