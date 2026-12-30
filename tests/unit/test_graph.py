@@ -59,3 +59,34 @@ def test_admin_delete_needs_confirmation(monkeypatch, make_user):
     assert state['__interrupt__'] and deleted == []
     compiled.invoke(Command(resume={'confirmed': True}), config)
     assert deleted == ['doc-1']
+
+
+@pytest.fixture
+def policy_flow(monkeypatch, make_user):
+    passage = {'document_id': 'd1', 'title': 'leave.md', 'page': 1, 'section': 'Leave', 'content': 'Leave is 21 days'}
+    monkeypatch.setattr(router, 'plan', lambda *args: router.Plan(intent='policy'))
+    monkeypatch.setattr(graph, 'rewrite_question', lambda question, history: question)
+    monkeypatch.setattr(graph, 'search_documents', lambda user, query: [passage])
+    monkeypatch.setattr(graph, 'answer', lambda *args: 'You get 21 days [1]')
+
+    def ask(relevant=True, grounded=True):
+        monkeypatch.setattr(graph.checks, 'relevant', lambda question, passages: passages if relevant else [])
+        monkeypatch.setattr(graph.checks, 'reword', lambda question: None)
+        monkeypatch.setattr(graph.checks, 'grounded', lambda text, evidence: grounded)
+        return run(graph.build_graph(InMemorySaver()), make_user(), 'how much leave?', 'p1')[1]
+    return ask
+
+
+def test_supported_answer_is_shown(policy_flow):
+    state = policy_flow()
+    assert state['status'] == 'answered' and state['sources'][0]['title'] == 'leave.md'
+
+
+def test_irrelevant_passages_give_no_answer(policy_flow):
+    state = policy_flow(relevant=False)
+    assert state['status'] == 'no_evidence' and state['sources'] == []
+
+
+def test_unsupported_answer_is_withheld(policy_flow):
+    state = policy_flow(grounded=False)
+    assert state['answer'] == graph.UNSUPPORTED and state['sources'] == []

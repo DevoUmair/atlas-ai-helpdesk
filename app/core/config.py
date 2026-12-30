@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     rerank_enabled:bool=True
     rerank_model:str='bge-reranker-v2-m3'  # hosted by Pinecone
     rerank_min_score:float=0.02
+    keyword_min_terms:int=2  # a keyword hit must share this many meaningful words with the question
+    # Extra checks on document answers. Grading and grounding each cost one model call.
+    grading_enabled:bool=True
+    grounding_enabled:bool=True
+    grading_fallback_top_k:int=3  # passages kept, in reranked order, if grading fails
+    pii_masking_enabled:bool=True
     # Login and limits
     tenant_id:str='demo-workspace'
     session_hours:int=8

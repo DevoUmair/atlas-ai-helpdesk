@@ -4,6 +4,10 @@ An internal assistant for **HR, IT and Finance**. Employees chat and get answers
 
 Built with FastAPI, LangGraph, Amazon Bedrock (Groq fallback), Pinecone, PostgreSQL, S3 and NeMo Guardrails.
 
+Document answers are checked for relevance and grounding, and personal data is masked. See [docs/architecture.md](docs/architecture.md#guardrails).
+
+![Architecture diagram](docs/Atlas%20AI%20Architecture%20Diagram.png)
+
 ## Who can do what
 
 | | Admin | Employee (HR, IT, Finance) |
@@ -56,14 +60,17 @@ tests/
   evals/             question set, RAGAS report, DeepEval gate
   data/              demo documents, one folder per department
   manual/            Bedrock connection checks
-docs/                setup, architecture, database, plan
+docs/                setup, architecture, diagram, project PDF, database, plan
 ```
 
 ## Quick start
 
 ```powershell
-pip install -r requirements.txt
-Copy-Item .env.example .env         # then fill in your values
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install uv
+python -m uv pip install -r requirements.txt
+Copy-Item .env.example .env         # first time only; it overwrites an existing .env
 python scripts/init_db.py
 python scripts/seed_demo.py
 uvicorn app.main:app --reload

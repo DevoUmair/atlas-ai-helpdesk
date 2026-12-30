@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atlas AI architecture diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1600px; padding: 18px; font: 15px/1.35 "Segoe UI", Arial, sans-serif; color: #0f172a; background: #fff; }
+  header { background: #0b2e6b; color: #fff; text-align: center; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  header h1 { font-size: 32px; }
+  header p { font-size: 17px; opacity: .92; }
+  section { border: 2px solid; border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 8px; }
+  h2 { font-size: 18px; margin-bottom: 8px; }
+  h2 small { font-weight: 400; color: #475569; font-size: 14px; margin-left: 8px; }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .box { flex: 1; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; }
+  .box h3 { font-size: 15px; margin-bottom: 3px; }
+  .box ul { padding-left: 16px; }
+  .box li, .box p { font-size: 13.5px; color: #334155; }
+  .arrow { align-self: center; font-size: 22px; color: #475569; }
+  .down { text-align: center; font-size: 20px; line-height: 1; color: #475569; margin: -3px 0 5px; }
+  .blue { border-color: #3b82f6; background: #eff6ff; }
+  .green { border-color: #22c55e; background: #f0fdf4; }
+  .violet { border-color: #8b5cf6; background: #f5f3ff; }
+  .orange { border-color: #f97316; background: #fff7ed; }
+  .red { border-color: #ef4444; background: #fef2f2; }
+  .grey { border-color: #94a3b8; background: #f8fafc; }
+  .path { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+  .tag { width: 130px; font-weight: 700; color: #5b21b6; align-self: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Atlas Enterprise AI: Architecture</h1>
+  <p>Permission-aware agentic RAG for HR, IT and Finance. FastAPI, LangGraph, Bedrock with Groq fallback, Pinecone, PostgreSQL, S3, NeMo Guardrails</p>
+</header>
+
+<section class="blue">
+  <h2>1. Users <small>web browser, HTML/CSS/JavaScript</small></h2>
+  <div class="row">
+    <div class="box"><h3>Admin (one company admin)</h3><p>Chat, upload/publish/delete documents, approve sign-ups and leave, manage users, close tickets, view guardrail events and metrics</p></div>
+    <div class="box"><h3>Employees (HR, IT, Finance)</h3><p>Chat with their own department's and all-staff documents, check leave balance, request leave, raise and track tickets</p></div>
+  </div>
+</section>
+<div class="down">&#8595;</div>
+
+<section class="green">
+  <h2>2. Request checks <small>FastAPI, before the agent runs</small></h2>
+  <div class="row">
+    <div class="box"><h3>Middleware</h3><p>Request ID, size limit, CSRF header, security headers, safe errors</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Login and RBAC</h3><p>HttpOnly session cookie; role and department read from the database on each request</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Limits</h3><p>Rate limit, daily question limit, idempotency key</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Input guardrails</h3><p>Built-in rules, then NeMo input rail. A violation gets a warning that the admin sees</p></div>
+  </div>
+</section>
+<div class="down">&#8595;</div>
+
+<section class="violet">
+  <h2>3. LangGraph agent <small>planner chooses one of three paths; paused runs are checkpointed in PostgreSQL</small></h2>
+  <div class="path">
+    <div class="tag">Policy question</div>
+    <div class="box"><h3>retrieve</h3><p>Rewrite follow-up, hybrid search, rerank, mask personal data</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>grade</h3><p>Keep relevant passages; reword and search once more if none</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>generate</h3><p>Answer only from the passages, with [1] citations</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>verify</h3><p>Citations, secrets, NeMo output rail, grounding, personal data</p></div>
+  </div>
+  <div class="path">
+    <div class="tag">Read only</div>
+    <div class="box"><h3>lookup</h3><p>Own leave balance, own tickets, refusals such as "you do not have access"</p></div>
+  </div>
+  <div class="path" style="margin-bottom:0">
+    <div class="tag">Action</div>
+    <div class="box"><h3>confirm (human in the loop)</h3><p>Pauses until the user confirms, then runs once: request leave, create ticket; admin only: delete, publish or change who sees a document</p></div>
+  </div>
+</section>
+<div class="down">&#8595;</div>
+
+<section class="orange">
+  <h2>4. Permission-aware retrieval <small>department access is enforced before the model sees any text</small></h2>
+  <div class="row">
+    <div class="box"><h3>Vector search</h3><p>Pinecone, filtered by the user's groups</p></div>
+    <div class="box"><h3>Keyword search</h3><p>PostgreSQL full text, same filter, two shared words</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Fusion</h3><p>Reciprocal Rank Fusion</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Re-check</h3><p>Published and allowed, checked again in PostgreSQL</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Rerank</h3><p>bge-reranker-v2-m3, best 5 of up to 25</p></div>
+  </div>
+</section>
+
+<section class="red">
+  <h2>5. Document ingestion <small>admin only</small></h2>
+  <div class="row">
+    <div class="box"><h3>Choose audience</h3><p>all-staff, HR, IT or Finance</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Amazon S3</h3><p>Browser uploads with a presigned POST</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Worker</h3><p>Job queue in PostgreSQL; extract, scan, chunk by heading, embed</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Review</h3><p>Admin previews text and warnings</p></div><span class="arrow">&#8594;</span>
+    <div class="box"><h3>Published</h3><p>Searchable. Delete removes vectors, S3 object and records</p></div>
+  </div>
+</section>
+
+<section class="grey">
+  <h2>6. Services</h2>
+  <div class="row">
+    <div class="box"><h3>PostgreSQL (Render)</h3><ul><li>users, sessions</li><li>documents, chunks</li><li>chats, pending actions</li><li>leave, tickets, events</li><li>LangGraph checkpoints</li></ul></div>
+    <div class="box"><h3>Pinecone</h3><ul><li>Vectors with audience metadata</li><li>Hosted reranker</li><li>Backup embedding model</li></ul></div>
+    <div class="box"><h3>Amazon Bedrock</h3><ul><li>Nova Lite for answers and checks</li><li>Titan V2 embeddings (1024)</li></ul></div>
+    <div class="box"><h3>Groq (fallback)</h3><ul><li>gpt-oss-120b when Bedrock fails</li><li>Model behind the NeMo rails</li></ul></div>
+    <div class="box"><h3>GlassFlow Rius</h3><ul><li>Traces of model, search and ingestion calls</li></ul></div>
+    <div class="box"><h3>Delivery and testing</h3><ul><li>GitHub Actions, ECR, EC2</li><li>pytest, RAGAS, DeepEval</li><li>Optional MCP ticket server</li></ul></div>
+  </div>
+</section>
+</body>
+</html>

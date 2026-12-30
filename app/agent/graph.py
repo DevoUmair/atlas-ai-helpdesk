@@ -1,12 +1,13 @@
 """LangGraph flow.
 
-planner -+-> retrieve -> generate -> verify            (policy questions)
+planner -+-> retrieve -> grade -> generate -> verify   (policy questions)
                +-> lookup                                    (read-only tools)
                +-> confirm (pauses) -> runs the action       (actions)
 
 The signed-in user is passed in the run config, never stored in the state, so a
 paused run that resumes later uses the user's current permissions.
 """
+import logging
 import re
 from datetime import date
 from functools import lru_cache
@@ -21,12 +22,18 @@ from app.services import library
 from app.guardrails import moderation, nemo
 from app.agent import router
 from app.core.db import checkpoint_pool
+from app.guardrails.pii import mask
 from app.guardrails.rules import check_output, safe_passages
+from app.rag import checks
 from app.rag.llm import answer, rewrite_question
 from app.rag.retrieval import retrieve as search_documents
 from app.tools import hr, tickets
 
+log = logging.getLogger(__name__)
+
 NO_EVIDENCE = 'I could not find that in the documents available to your department.'
+UNSUPPORTED = ('I could not confirm that answer from the documents, so I have not shown it. '
+               'Please check the source documents or rephrase your question.')
 BLOCKED = 'The response was blocked by the sensitive-data output guardrail.'
 UNCHECKED = 'The safety check is unavailable, so the answer was withheld. Please try again.'
 DENIED = 'You do not have access to do that. Only the admin can upload, change or delete data.'
@@ -36,6 +43,7 @@ DOCUMENT_ACTIONS = ('delete_document', 'publish_document', 'change_audience')
 class State(TypedDict, total=False):
     question: str
     history: list
+    query: str
     plan: dict
     passages: list
     answer: str
@@ -71,24 +79,44 @@ def route(state: State):
     return 'lookup'
 
 
+def _search(user, query):
+    """Permitted passages, without injected instructions or personal data."""
+    return [{**p, 'content': mask(p['content'])} for p in safe_passages(search_documents(user, query))]
+
+
 def retrieve(state: State, config: RunnableConfig):
     user = _user(config)
     question = state['question']
     query = rewrite_question(question, state.get('history', []))
-    passages = safe_passages(search_documents(user, query))
+    passages = _search(user, query)
     if not passages and query != question:  # one retry with the original wording
-        passages = safe_passages(search_documents(user, question))
+        passages = _search(user, question)
+    return {'query': query, 'passages': passages}
+
+
+def grade(state: State, config: RunnableConfig):
+    """Drop passages that do not help; if none are left, search once more with other words."""
+    query = state['query']
+    passages = checks.relevant(query, state['passages'])
+    if not passages:
+        reworded = checks.reword(query)
+        if reworded:
+            passages = checks.relevant(query, _search(_user(config), reworded))
     sources = [{'index': i + 1, 'document_id': p['document_id'], 'title': p['title'], 'page': p['page'],
                 'section': p['section'], 'excerpt': p['content'][:320]} for i, p in enumerate(passages)]
     return {'passages': passages, 'sources': sources}
 
 
+def _evidence(passages):
+    return '\n\n'.join(f'[{i + 1}] {p["title"]}, page {p["page"]}, {p["section"]}: {p["content"]}'
+                       for i, p in enumerate(passages))
+
+
 def generate(state: State):
     if not state['passages']:
         return {'answer': NO_EVIDENCE, 'status': 'no_evidence', 'sources': []}
-    evidence = '\n\n'.join(f'[{i + 1}] {p["title"]}, page {p["page"]}, {p["section"]}: {p["content"]}'
-                           for i, p in enumerate(state['passages']))
-    return {'answer': answer(state['question'], evidence, state.get('history', [])), 'status': 'answered'}
+    text = answer(state['question'], _evidence(state['passages']), state.get('history', []))
+    return {'answer': text, 'status': 'answered'}
 
 
 def strip_invalid_citations(text: str, count: int) -> str:
@@ -100,13 +128,20 @@ def verify(state: State, config: RunnableConfig):
     if state.get('status') == 'no_evidence':
         return {'answer': text}
     try:
-        passed = check_output(text) == text and nemo.allowed(text, 'output', state['question'])
+        if check_output(text) != text or not nemo.allowed(text, 'output', state['question']):
+            moderation.record(_user(config), 'blocked_answer', state['question'])
+            return {'answer': BLOCKED, 'status': 'guardrail_blocked', 'sources': []}
+        if not checks.grounded(text, _evidence(state['passages'])):
+            log.warning('An answer was withheld because the passages did not support it')
+            return {'answer': UNSUPPORTED, 'status': 'guardrail_blocked', 'sources': []}
     except nemo.Unavailable:
         return {'answer': UNCHECKED, 'status': 'guardrail_blocked', 'sources': []}
-    if not passed:
-        moderation.record(_user(config), 'blocked_answer', state['question'])
-        return {'answer': BLOCKED, 'status': 'guardrail_blocked', 'sources': []}
-    return {'answer': text}
+    return {'answer': mask(text)}
+
+
+def _reply(text, status='answered'):
+    """Replies built from database records get the same secret and personal-data checks."""
+    return {'answer': mask(check_output(text)), 'status': status, 'sources': []}
 
 
 def lookup(state: State, config: RunnableConfig):
@@ -129,7 +164,7 @@ def lookup(state: State, config: RunnableConfig):
     else:
         rows = tickets.check_ticket_status(user, wanted.get('ticket_id'))
         text = '\n'.join(f"- Ticket #{r['id']}: {r['title']} ({r['status']})" for r in rows) or 'You have no tickets.'
-    return {'answer': text, 'status': status, 'sources': []}
+    return _reply(text, status)
 
 
 def confirm(state: State, config: RunnableConfig):
@@ -179,17 +214,19 @@ def confirm(state: State, config: RunnableConfig):
         text = str(exc)
     except HTTPException as exc:  # includes "you do not have access"
         text = exc.detail
-    return {'answer': text, 'status': 'answered', 'sources': []}
+    return _reply(text)
 
 
 def build_graph(checkpointer):
     graph = StateGraph(State)
-    for name, node in (('planner', planner), ('retrieve', retrieve), ('generate', generate),
+    for name, node in (('planner', planner), ('retrieve', retrieve), ('grade', grade),
+                       ('generate', generate),
                        ('verify', verify), ('lookup', lookup), ('confirm', confirm)):
         graph.add_node(name, node)
     graph.add_edge(START, 'planner')
     graph.add_conditional_edges('planner', route, ['retrieve', 'lookup', 'confirm'])
-    graph.add_edge('retrieve', 'generate')
+    graph.add_edge('retrieve', 'grade')
+    graph.add_edge('grade', 'generate')
     graph.add_edge('generate', 'verify')
     for node in ('verify', 'lookup', 'confirm'):
         graph.add_edge(node, END)

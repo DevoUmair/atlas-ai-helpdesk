@@ -2,9 +2,7 @@
 
 From a single-user RAG demo to a secure, measured AI helpdesk for HR, IT and Finance.
 
-This is a plan. Nothing in it is built yet.
-
-> Planning history. For how the application works today, see [architecture.md](architecture.md).
+> Planning history, written before the work started. Much of it has since been built, so "Today" below means then. For how the application works today, see [architecture.md](architecture.md).
 
 ## 1. Goal
 

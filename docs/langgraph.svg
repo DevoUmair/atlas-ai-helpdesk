@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="660" viewBox="0 0 780 660" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="780" height="660" fill="#ffffff"/>
+
+  <!-- arrows -->
+  <g fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)">
+    <path d="M390,72 L390,100"/>
+    <path d="M390,138 L390,166"/>
+    <path d="M390,222 C390,260 150,240 150,278"/>
+    <path d="M390,222 L390,288"/>
+    <path d="M390,222 C390,260 630,240 630,288"/>
+    <path d="M150,326 L150,346"/>
+    <path d="M150,394 L150,414"/>
+    <path d="M150,462 L150,482"/>
+    <path d="M150,530 C150,585 300,593 353,593"/>
+    <path d="M390,346 L390,570"/>
+    <path d="M630,346 C630,585 480,593 427,593"/>
+  </g>
+
+  <!-- before the graph -->
+  <rect x="245" y="20" width="290" height="52" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="390" y="42" font-size="14" font-weight="600" fill="#9a3412">Input guardrails (before the graph)</text>
+  <text x="390" y="61" font-size="12" fill="#9a3412">rules + NeMo; a violation gets a warning</text>
+
+  <!-- start and end -->
+  <ellipse cx="390" cy="120" rx="46" ry="18" fill="#1e293b"/>
+  <text x="390" y="125" font-size="13" fill="#ffffff">START</text>
+  <ellipse cx="390" cy="593" rx="36" ry="20" fill="#1e293b"/>
+  <text x="390" y="598" font-size="13" fill="#ffffff">END</text>
+
+  <!-- nodes -->
+  <g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6">
+    <rect x="290" y="168" width="200" height="54" rx="10"/>
+    <rect x="50" y="278" width="200" height="48" rx="10"/>
+    <rect x="290" y="290" width="200" height="56" rx="10"/>
+    <rect x="50" y="346" width="200" height="48" rx="10"/>
+    <rect x="50" y="414" width="200" height="48" rx="10"/>
+    <rect x="50" y="482" width="200" height="48" rx="10"/>
+  </g>
+  <rect x="530" y="290" width="200" height="56" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+
+  <g font-size="15" font-weight="700" fill="#1e1b4b">
+    <text x="390" y="191">planner</text>
+    <text x="150" y="298">retrieve</text>
+    <text x="390" y="314">lookup</text>
+    <text x="630" y="314">confirm</text>
+    <text x="150" y="366">grade</text>
+    <text x="150" y="434">generate</text>
+    <text x="150" y="502">verify</text>
+  </g>
+  <g font-size="12" fill="#475569">
+    <text x="390" y="210">what does the user want?</text>
+    <text x="150" y="317">hybrid search + rerank</text>
+    <text x="150" y="385">keeps relevant passages</text>
+    <text x="390" y="333">balance, tickets, refusals</text>
+    <text x="630" y="333">pauses for your approval</text>
+    <text x="150" y="453">answer from the passages</text>
+    <text x="150" y="521">guardrails + grounding</text>
+  </g>
+
+  <!-- path labels -->
+  <g font-size="12" font-weight="600" fill="#4f46e5">
+    <text x="200" y="250">policy question</text>
+    <text x="440" y="272">read only</text>
+    <text x="580" y="250">action</text>
+  </g>
+
+  <text x="390" y="642" font-size="12" fill="#64748b">Source: app/agent/graph.py. The paused state is saved in PostgreSQL.</text>
+</svg>

@@ -18,6 +18,7 @@ from app.api import admin, auth, chat, documents, users
 from app.core.config import settings
 from app.core.db import connection
 from app.core.middleware import harness
+from app.guardrails import nemo
 from worker.ingest import run_forever
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
@@ -27,6 +28,8 @@ log = logging.getLogger('atlas.api')
 @asynccontextmanager
 async def lifespan(_app):
     stop = threading.Event()
+    if not nemo.enabled():
+        log.warning('NeMo Guardrails is OFF (needs NEMO_ENABLED=true and GROQ_API_KEY); only built-in rules apply')
     try:
         graph.app_graph()  # creates the checkpoint tables
     except Exception:

@@ -1,13 +1,17 @@
 
 ## 1. Create a Python environment
 
+Use Python 3.11 or newer.
+
 ```powershell
-conda create -n atlas python=3.12 -y
-conda activate atlas
-python -m pip install -r requirements.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install uv
+python -m uv pip install -r requirements.txt
 ```
 
-If you already have the environment, omit `conda create` and run the last two commands. Confirm with `python --version`.
+`uv` installs the same `requirements.txt` as pip, but resolves versions much faster.
+If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first.
 
 ## 2. Configure AWS IAM credentials
 
@@ -53,7 +57,7 @@ Uploads go from the browser straight to S3 with a presigned POST, so this rule i
 
 1. Open [Pinecone Console](https://app.pinecone.io/).
 2. Create an API key and copy it.
-3. **Do not manually create an index.** The project creates `atlas-rag-index` automatically on first indexing (or when running the optional check script).
+3. **Do not manually create an index.** The project creates `atlas-enterprise-ai-index` (or your `PINECONE_INDEX_NAME`) automatically on first indexing (or when running the optional check script).
 4. The index configuration is **dense vectors, dimension 1024, cosine metric, serverless AWS `us-east-1`**.
 5. Your account must allow index creation and have sufficient quota.
 
@@ -89,7 +93,7 @@ RIUS_CAPTURE_CONTENT=false
 Copy-Item .env.example .env
 ```
 
-Fill in the values. `.env.example` lists every setting with its default. NeMo Guardrails and the fallback model need `GROQ_API_KEY`.
+Copy it only the first time, because it overwrites an existing `.env`. Fill in the values. `.env.example` lists every setting with its default. NeMo Guardrails and the fallback model need `GROQ_API_KEY`.
 Set `DEMO_PASSWORD` (12+ characters) before seeding, or leave it empty to get random passwords.
 
 ## 9. Create the database tables and demo data

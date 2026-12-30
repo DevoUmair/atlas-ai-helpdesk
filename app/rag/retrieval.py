@@ -35,13 +35,18 @@ def keyword_query(text):
 
 def _keyword_ids(tenant, groups, question, limit):
     query = keyword_query(question)
+    words = query.split(' | ')
     if not query:
         return []
     with connection() as conn:
         rows = conn.execute(f'''SELECT c.id FROM doc_chunks c JOIN documents d ON d.id=c.document_id
             WHERE {ALLOWED} AND c.tsv @@ to_tsquery('english',%s)
+            AND (SELECT count(*) FROM unnest(%s::text[]) w WHERE c.tsv @@ plainto_tsquery('english',w))
+                >= LEAST(%s, (SELECT count(*) FROM unnest(%s::text[]) w
+                              WHERE numnode(plainto_tsquery('english',w))>0))
             ORDER BY ts_rank_cd(c.tsv,to_tsquery('english',%s)) DESC LIMIT %s''',
-                            (tenant, list(groups), query, query, limit)).fetchall()
+                            (tenant, list(groups), query, words, settings().keyword_min_terms, words,
+                             query, limit)).fetchall()
     return [r['id'] for r in rows]
 
 

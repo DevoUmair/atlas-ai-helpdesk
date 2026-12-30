@@ -1,0 +1,54 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1544 >>
+stream
+BT /F2 14 Tf 1 0 0 1 60 780 Tm (NovaCore Finance Internal: Payroll Schedule) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 763 Tm (Audience: Finance only. Version 1.0. Effective 1 January 2027.) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 746 Tm (This is a fictional document created for testing. NovaCore Technologies is not a real company.) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 729 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 60 712 Tm (1. Pay Date) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 695 Tm (Salaries are paid on the 25th of each month. If that is not a working day, they are) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 678 Tm (paid on the working day before.) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 661 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 60 644 Tm (2. Cut Off) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 627 Tm (Changes such as new starters, leavers and unpaid leave must reach Finance by the) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 610 Tm (15th. Later changes are handled in the next month.) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 593 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 60 576 Tm (3. Checks) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 559 Tm (One person prepares the payroll and a different person approves it. A variance above) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 542 Tm (5 percent from the previous month must be explained in writing.) Tj ET
+BT /F1 10 Tf 1 0 0 1 60 525 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 60 508 Tm (4. Payslips) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 491 Tm (Payslips are published 2 days before the pay date. Errors are corrected in the next) Tj ET
+BT /F1 11 Tf 1 0 0 1 60 474 Tm (payroll, or within 3 working days if the underpayment is above USD 200.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000314 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2046
+%%EOF

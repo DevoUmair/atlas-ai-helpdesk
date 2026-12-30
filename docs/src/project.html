@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atlas Enterprise AI: project overview</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  @page wide { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.45 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
+  h1 { font-size: 24pt; color: #0b2e6b; margin: 0 0 4px; }
+  h2 { font-size: 14pt; color: #0b2e6b; border-bottom: 2px solid #3b82f6; padding-bottom: 3px; margin: 18px 0 8px; break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #eff6ff; }
+  tr { break-inside: avoid; }
+  li { margin-bottom: 2px; }
+  .wide { page: wide; break-before: page; break-after: page; text-align: center; }
+  .wide img { width: 100%; height: 165mm; object-fit: contain; }
+  .wide h2 { margin-top: 0; }
+  .graph { display: block; width: 78%; margin: 6px auto; }
+  figure { margin: 0; break-inside: avoid; }
+  figcaption { color: #475569; font-size: 9pt; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Atlas Enterprise AI</h1>
+<p>An internal assistant for HR, IT and Finance. Employees ask questions and get answers from documents their department is allowed to read, with sources. One admin manages documents, people and safety.</p>
+
+<h2>1. Problem</h2>
+<p>Company knowledge is spread across policies and runbooks. A simple document chatbot is not enough for a company: anyone can upload anything, everyone can read everything, answers can be invented, and actions run without a check.</p>
+
+<h2>2. Who can do what</h2>
+<table>
+  <tr><th>Ability</th><th>Admin</th><th>Employee</th></tr>
+  <tr><td>Ask questions</td><td>All documents</td><td>Own department and all-staff documents</td></tr>
+  <tr><td>Own leave balance, leave requests, tickets</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Upload, publish, replace, delete documents</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Create, edit, disable, delete users; reset passwords</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Approve sign-ups and leave; close tickets</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Guardrail events and metrics</td><td>Yes</td><td>No</td></tr>
+</table>
+
+<h2>3. Features</h2>
+<ul>
+  <li><b>Login:</b> sign-up with admin approval, or accounts created by the admin with a generated password. Only salted scrypt hashes are stored.</li>
+  <li><b>Department access:</b> the admin must choose an audience at upload. Search filters by it and PostgreSQL checks every passage again.</li>
+  <li><b>Hybrid retrieval:</b> Pinecone vector search and PostgreSQL keyword search, merged by Reciprocal Rank Fusion, then reranked.</li>
+  <li><b>Agent:</b> LangGraph plans each message as a policy question, a read-only lookup or an action.</li>
+  <li><b>Human in the loop:</b> actions pause until confirmed. Leave requests also need admin approval.</li>
+  <li><b>Quality checks:</b> relevance grading before the answer and a grounding check after it.</li>
+  <li><b>Reliability:</b> saved checkpoints, idempotency keys, a database job queue with retries, and a backup provider when Bedrock fails.</li>
+  <li><b>Admin console:</b> documents, approvals, users, guardrail events and metrics.</li>
+</ul>
+
+<div class="wide">
+  <h2>4. Architecture</h2>
+  <img src="../Atlas%20AI%20Architecture%20Diagram.png" alt="Architecture diagram">
+</div>
+
+<h2>5. Agent graph</h2>
+<figure>
+  <img class="graph" src="../langgraph.svg" alt="LangGraph flow">
+  <figcaption>The LangGraph flow in app/agent/graph.py</figcaption>
+</figure>
+
+<h2>6. Guardrails</h2>
+<table>
+  <tr><th>Stage</th><th>Check</th><th>If the check cannot run</th></tr>
+  <tr><td>Upload</td><td>Secrets and injected instructions</td><td>Document is not processed</td></tr>
+  <tr><td>Input</td><td>Built-in rules, then NeMo</td><td>Question is refused</td></tr>
+  <tr><td>Retrieval</td><td>Injected instructions dropped, personal data masked</td><td>Always runs</td></tr>
+  <tr><td>Retrieval</td><td>Relevance grading</td><td>Top 3 reranked passages are used</td></tr>
+  <tr><td>Output</td><td>Citations, secrets, NeMo, grounding, personal data</td><td>Answer is withheld</td></tr>
+  <tr><td>Action</td><td>User confirmation</td><td>Nothing changes</td></tr>
+</table>
+
+<h2>7. Technology</h2>
+<table>
+  <tr><th>Technology</th><th>Purpose</th></tr>
+  <tr><td>Python, FastAPI</td><td>API, middleware, login, roles</td></tr>
+  <tr><td>HTML, CSS, JavaScript</td><td>Web interface</td></tr>
+  <tr><td>LangGraph</td><td>Agent flow, confirmation pause, checkpoints</td></tr>
+  <tr><td>Amazon Bedrock</td><td>Nova Lite for answers; Titan V2 embeddings</td></tr>
+  <tr><td>Groq</td><td>Backup chat model; model behind NeMo Guardrails</td></tr>
+  <tr><td>Pinecone</td><td>Vector search, reranker, backup embeddings</td></tr>
+  <tr><td>PostgreSQL</td><td>Accounts, documents, keyword search, chats, actions, audit</td></tr>
+  <tr><td>Amazon S3</td><td>Original files</td></tr>
+  <tr><td>NeMo Guardrails</td><td>Input, output and document checks</td></tr>
+  <tr><td>GlassFlow Rius</td><td>Tracing</td></tr>
+  <tr><td>pytest, RAGAS, DeepEval</td><td>Tests and answer quality evaluation</td></tr>
+  <tr><td>MCP</td><td>Optional ticket tools for other AI clients</td></tr>
+  <tr><td>Docker, GitHub Actions, ECR, EC2</td><td>Build and deploy with health check and rollback</td></tr>
+</table>
+
+<h2>8. Try it</h2>
+<p>Demo files are in <code>tests/data</code>. Upload each with the matching audience, publish it, then sign in as different users.</p>
+<table>
+  <tr><th>Audience</th><th>Example file</th><th>Example question</th></tr>
+  <tr><td>all-staff</td><td>travel_guide.pdf</td><td>What is the hotel limit per night?</td></tr>
+  <tr><td>HR</td><td>recruitment_and_interview_guide.pdf</td><td>How much is the referral bonus?</td></tr>
+  <tr><td>IT</td><td>incident_response_plan.pdf</td><td>What is a Severity 1 incident?</td></tr>
+  <tr><td>Finance</td><td>payroll_schedule.pdf</td><td>When are salaries paid?</td></tr>
+</table>
+
+<h2>9. Limits</h2>
+<ul>
+  <li>Personal data masking is pattern based. It does not find names or free-text details.</li>
+  <li>The model-based checks can be wrong, and they add model calls to each question.</li>
+  <li>One company admin and one tenant. No virus scanning, backups or alerting.</li>
+  <li>HTTPS and secure cookies must be set up before real data is used.</li>
+</ul>
+
+<p style="font-size:9pt;color:#475569">Based on ATLAS-Enterprise-AI by entbappy (Apache-2.0), with modifications. Demo company and data are fictional.</p>
+</body>
+</html>

@@ -1,6 +1,13 @@
 # Architecture, tools and functions
 
-The PNG and PDF in this folder describe the first version of the project.
+![Architecture diagram](Atlas%20AI%20Architecture%20Diagram.png)
+
+A printable overview is in [Atlas_Enterprise_AI_Project_docs.pdf](Atlas_Enterprise_AI_Project_docs.pdf).
+The diagram and PDF are rendered from the HTML files in [src/](src/).
+
+## LangGraph
+
+![LangGraph flow](langgraph.svg)
 
 ## Question flow
 
@@ -11,7 +18,8 @@ Browser
  -> rate limit and daily limit
  -> guardrails: built-in rules, then NeMo input rail      (violation: warning, logged)
  -> LangGraph planner
-      policy question -> retrieve -> generate -> verify (citations, secrets, NeMo output rail)
+      policy question -> retrieve -> grade -> generate -> verify
+                         (verify: citations, secrets, NeMo output rail, grounding, personal data)
       read-only tool  -> lookup
       action          -> confirm (pauses) -> run once
       data command by an employee -> refused and logged
@@ -24,6 +32,26 @@ Browser
 3. Merge with Reciprocal Rank Fusion.
 4. Re-check department and published status in PostgreSQL.
 5. Rerank and keep the best 5.
+6. Drop injected instructions and mask personal data.
+7. Grade relevance (one model call). If nothing is relevant, reword and search once more.
+
+A keyword hit must share at least two meaningful words with the question (one if it only has one).
+
+## Guardrails
+
+| Stage | Check | Function | If the check cannot run |
+|---|---|---|---|
+| Upload | Secrets, injected instructions | `worker/ingest.py`, NeMo document rail | Document not processed |
+| Input | Rules, then NeMo | `moderation.check` | Question refused |
+| Retrieval | Injected instructions, personal data | `rules.safe_passages`, `pii.mask` | Always runs |
+| Retrieval | Relevance | `checks.relevant` | Top 3 passages kept |
+| Output | Citations, secrets, NeMo, personal data | `verify` | Answer withheld |
+| Output | Grounding | `checks.grounded` | Answer withheld |
+| Database replies | Secrets, personal data | `lookup`, `confirm` | Always runs |
+| Action | User confirmation | `confirm` | Nothing changes |
+
+Personal data masking is pattern based (card numbers, ID, passport and account numbers, labelled personal phones,
+personal email addresses). It does not find names or free-text details, and the stored chunks are not changed.
 
 ## Document flow
 
@@ -67,6 +95,8 @@ The MCP server (`mcp_servers/ticket_server.py`) exposes `create_ticket` and `che
 | `services/memory.py` | `open_conversation`, `history`, `save_turn` | Private chat history |
 | `rag/retrieval.py` | `retrieve`, `rerank`, `reciprocal_rank_fusion` | Permission-aware search |
 | `rag/llm.py` | `answer`, `complete`, `rewrite_question`, `embed_query`, `embed_documents` | Model calls |
+| `rag/checks.py` | `relevant`, `reword`, `grounded` | Relevance grading and grounding |
+| `guardrails/pii.py` | `mask` | Hide personal data |
 | `rag/vector.py` | `search`, `upsert`, `set_audience`, `delete_document` | Pinecone |
 | `agent/graph.py` | `chat`, `resume`, `build_graph` | LangGraph flow |
 | `agent/router.py` | `plan`, `admin_command` | Intent routing |

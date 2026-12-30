@@ -6,6 +6,8 @@ from fastapi import HTTPException
 
 from app.services import library
 from app.guardrails import moderation
+from app.guardrails.pii import mask
+from app.rag import checks
 from app.agent import router
 from app.guardrails.rules import classify_input, safe_passages
 from app.api.documents import Upload
@@ -114,3 +116,28 @@ def test_department_must_be_chosen_at_upload():
     with pytest.raises(ValueError):
         Upload(filename='policy.pdf')
     assert Upload(filename='policy.pdf', audience='hr').audience == 'hr'
+
+
+def test_personal_data_is_masked():
+    assert mask('card 4111 1111 1111 1111') == 'card [card number hidden]'
+    assert mask('write to someone@gmail.com') == 'write to [personal email hidden]'
+    assert mask('passport number: N1234567') == 'passport number: [number hidden]'
+    assert mask('mobile: +1 555 010 9999') == 'mobile: [phone number hidden]'
+    ordinary = 'Leave is 21 days. Contact hr@novacore.example. Your account is locked after 5 attempts.'
+    assert mask(ordinary) == ordinary
+
+
+@pytest.mark.parametrize('reply,expected', [('{"relevant": [2]}', ['b']), ('{"relevant": []}', []),
+                                            ('not json', ['a', 'b', 'c'])])
+def test_relevance_grading(monkeypatch, reply, expected):
+    monkeypatch.setattr(checks, 'complete', lambda system, prompt: reply)
+    passages = [{'section': '', 'content': letter} for letter in 'abcde']
+    assert [p['content'] for p in checks.relevant('q', passages)] == expected
+
+
+def test_grounding_needs_a_clear_verdict(monkeypatch):
+    monkeypatch.setattr(checks, 'complete', lambda system, prompt: 'No.')
+    assert checks.grounded('answer', 'evidence') is False
+    monkeypatch.setattr(checks, 'complete', lambda system, prompt: 'maybe')
+    with pytest.raises(checks.Unavailable):
+        checks.grounded('answer', 'evidence')
