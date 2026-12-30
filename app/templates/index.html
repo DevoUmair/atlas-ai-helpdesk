@@ -1,15 +1,106 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atlas | Enterprise Knowledge</title><link rel="stylesheet" href="/static/css/styles.css?v=chat-scroll-1"></head>
-<body><div class="shell"><aside class="sidebar"><div class="logo">✦ <span>ATLAS</span><small>Enterprise AI</small></div>
-<div class="eyebrow">WORKSPACE</div><button class="nav active" id="chatTab">◈ &nbsp; Knowledge chat</button>
-<button class="nav" id="docsTab">▤ &nbsp; Documents</button><button class="nav" id="approvalTab">✓ &nbsp; Approvals</button><button class="nav" id="adminTab">◫ &nbsp; Metrics</button>
-<div class="sidebottom">Single-workspace demo · No login</div></aside>
-<main><header><div><span class="eyebrow">YOUR WORKSPACE / KNOWLEDGE</span><h1 id="heading">Ask your organization's knowledge</h1></div><div class="pill">● AWS-powered</div></header>
-<section id="chatView" class="panel"><div class="hero"><div class="spark">✦</div><h2>What can I help you find?</h2><p>Ask questions about your approved documents. Every answer includes its evidence.</p>
-<div class="suggestions"><button data-q="What is our leave policy?">Leave policy ↗</button><button data-q="Summarize the onboarding process">Onboarding ↗</button><button data-q="What are the IT security rules?">IT security ↗</button></div></div>
-<button type="button" id="newChat">+ New conversation</button><div id="messages" aria-live="polite"></div><form id="chatForm" class="composer"><textarea id="question" rows="2" placeholder="Ask a question about company knowledge..." required></textarea><button type="submit">Send ↗</button></form><div class="hint">Answers may be inaccurate. Verify source passages before taking action.</div></section>
-<section id="docsView" class="panel hidden"><h2>Knowledge library</h2><p>Upload an approved PDF, DOCX, TXT or Markdown file. Use non-sensitive demo documents only.</p><form id="uploadForm"><input id="file" type="file" accept=".pdf,.docx,.txt,.md" required><button>Upload document</button></form><div id="docs"></div></section>
-<section id="approvalView" class="panel hidden"><div class="section-header"><div><h2>Human-in-the-loop approvals</h2><p>Review pending requests. Approving records a decision only; no document is deleted or exported.</p></div><button type="button" id="refreshApprovals">Refresh</button></div><div id="approvalSummary" role="status"></div><div id="approvalList" aria-live="polite"></div></section>
-<section id="adminView" class="panel hidden"><h2>Workspace metrics</h2><pre id="metrics">Loading metrics...</pre><h2>Guardrail events</h2><pre id="guardrailMetrics">Loading guardrail metrics...</pre></section>
-<div id="toast" role="status"></div></main></div>
-<script src="/static/js/app.js?v=chat-scroll-1"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas | Enterprise Knowledge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 6l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/css/styles.css?v=ui-3">
+<script>document.documentElement.dataset.theme=localStorage.getItem('atlas_theme')||'light'</script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo"><span class="mark"><i data-lucide="sparkles"></i></span><div><strong>Atlas</strong><small>Enterprise AI</small></div></div>
+    <button type="button" id="newChat" class="btn primary wide"><i data-lucide="square-pen"></i>New chat</button>
+    <nav aria-label="Main">
+      <button type="button" class="nav active" id="chatTab"><i data-lucide="message-square"></i><span>Chat</span></button>
+      <button type="button" class="nav" id="docsTab"><i data-lucide="file-text"></i><span>Documents</span></button>
+      <button type="button" class="nav" id="approvalTab"><i data-lucide="shield-check"></i><span>Approvals</span><b id="pendingCount" class="count hidden"></b></button>
+      <button type="button" class="nav" id="adminTab"><i data-lucide="chart-column"></i><span>Metrics</span></button>
+    </nav>
+    <div class="sidebottom">
+      <button type="button" id="themeToggle" class="btn ghost" aria-label="Switch theme"><i data-lucide="sun-moon"></i><span>Theme</span></button>
+      <small>Single-workspace demo · No login</small>
+    </div>
+  </aside>
+
+  <main>
+    <header><h1 id="heading">Chat with your knowledge</h1></header>
+
+    <section id="chatView" class="view chat">
+      <div id="chatScroll">
+        <div class="column">
+          <div id="hero" class="hero">
+            <span class="mark large"><i data-lucide="sparkles"></i></span>
+            <h2>What can I help you find?</h2>
+            <p>Ask about your company documents. Every answer shows its sources.</p>
+            <div class="suggestions">
+              <button type="button" data-q="What is our leave policy?"><i data-lucide="calendar-days"></i><strong>Leave policy</strong><span>Days off and carry-forward</span></button>
+              <button type="button" data-q="Summarize the onboarding process"><i data-lucide="user-plus"></i><strong>Onboarding</strong><span>First day and probation</span></button>
+              <button type="button" data-q="What are the IT security rules?"><i data-lucide="lock-keyhole"></i><strong>IT security</strong><span>Passwords and devices</span></button>
+            </div>
+          </div>
+          <p id="noDocs" class="notice hidden">No documents are ready yet. <button type="button" id="goUpload" class="btn small"><i data-lucide="upload"></i>Upload one</button></p>
+          <div id="messages" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="column composer-wrap">
+        <button type="button" id="toBottom" class="btn to-bottom hidden" aria-label="Scroll to latest"><i data-lucide="arrow-down"></i></button>
+        <form id="chatForm" class="composer">
+          <textarea id="question" rows="1" maxlength="2000" placeholder="Ask a question…  (press / to focus)" aria-label="Your question"></textarea>
+          <button type="submit" id="send" class="btn primary send" aria-label="Send"><i data-lucide="arrow-up"></i></button>
+        </form>
+        <div class="hint">Enter to send · Shift+Enter for a new line · Verify sources before acting <span id="counter"></span></div>
+      </div>
+    </section>
+
+    <section id="docsView" class="view page hidden">
+      <div class="column">
+        <form id="uploadForm">
+          <label id="dropzone" for="file">
+            <span class="dropicon"><i data-lucide="cloud-upload"></i></span>
+            <strong>Drop a file here or click to browse</strong>
+            <span>PDF, DOCX, TXT or Markdown · up to 10 MB · demo data only</span>
+            <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
+          </label>
+        </form>
+        <div id="upload" class="card hidden" role="status">
+          <div class="row"><span class="spinner" id="uploadSpinner"></span><strong id="uploadName"></strong></div>
+          <div class="bar"><i id="uploadBar"></i></div>
+          <ol class="steps">
+            <li data-step="1">Prepare</li><li data-step="2">Upload</li><li data-step="3">Index</li><li data-step="4">Ready</li>
+          </ol>
+          <p id="uploadText" class="muted"></p>
+        </div>
+        <div class="section-header"><h2>Library</h2><div class="tools"><label class="search"><i data-lucide="search"></i><input id="docSearch" type="search" placeholder="Search documents" aria-label="Search documents"></label><button type="button" id="refreshDocs" class="btn"><i data-lucide="refresh-cw"></i>Refresh</button></div></div>
+        <div id="docs"></div>
+      </div>
+    </section>
+
+    <section id="approvalView" class="view page hidden">
+      <div class="column">
+        <div class="section-header">
+          <p class="muted">Approving records a decision only. No document is deleted or exported.</p>
+          <button type="button" id="refreshApprovals" class="btn"><i data-lucide="refresh-cw"></i>Refresh</button>
+        </div>
+        <div id="approvalSummary" role="status"></div>
+        <div id="approvalList" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="adminView" class="view page hidden">
+      <div class="column">
+        <h2>Documents</h2><div id="metrics" class="stats"></div>
+        <h2>Feedback</h2><div id="feedbackMetrics" class="stats"></div>
+        <h2>Guardrail events</h2><div id="guardrailMetrics" class="stats"></div>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status"></div>
+  <dialog id="confirmBox"><form method="dialog"><h2 id="confirmTitle"></h2><p id="confirmText" class="muted"></p><div class="actions"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes">Confirm</button></div></form></dialog>
+</div>
+<script src="/static/vendor/lucide.min.js"></script>
+<script src="/static/js/app.js?v=ui-3"></script>
+</body>
+</html>
