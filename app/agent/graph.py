@@ -20,7 +20,7 @@ from langgraph.types import Command, interrupt
 
 from app.services import library
 from app.guardrails import moderation, nemo
-from app.agent import router
+from app.agent import router, tool_gateway
 from app.core.db import checkpoint_pool
 from app.guardrails.pii import mask
 from app.guardrails.rules import check_output, safe_passages
@@ -159,12 +159,19 @@ def lookup(state: State, config: RunnableConfig):
     elif wanted['intent'] == 'unclear':
         text = wanted['question'] or 'Could you give me a few more details?'
     elif wanted['intent'] == 'leave_balance':
-        rows = hr.get_my_leave_balance(user)
+        try:
+            rows = tool_gateway.run(user, 'leave_balance', 'chat', lambda: hr.get_my_leave_balance(user))
+        except tool_gateway.Denied as exc:
+            return _reply(str(exc), 'denied')
         text = '\n'.join(f"- {r['year']} {r['leave_type']} leave: {r['remaining_days']} of {r['total_days']} days "
                          f"available ({r['used_days']} used, {r['pending_days']} awaiting approval)"
                          for r in rows) or 'No leave balance is set up for you.'
     else:
-        rows = tickets.check_ticket_status(user, wanted.get('ticket_id'))
+        try:
+            rows = tool_gateway.run(user, 'ticket_status', 'chat',
+                                    lambda: tickets.check_ticket_status(user, wanted.get('ticket_id')))
+        except tool_gateway.Denied as exc:
+            return _reply(str(exc), 'denied')
         text = '\n'.join(f"- Ticket #{r['id']}: {r['title']} ({r['status']})" for r in rows) or 'You have no tickets.'
     return _reply(text, status)
 
@@ -190,33 +197,46 @@ def confirm(state: State, config: RunnableConfig):
         title = (wanted['title'] or state['question'])[:120]
         summary = f'Raise a helpdesk ticket: {title}'
 
-    # Nothing with side effects may run above this line: the node restarts on resume.
+    # Never ask someone to confirm what they may not do. This runs again on resume,
+    # so a permission removed while paused blocks the action.
+    try:
+        tool_gateway.check(_user(config), wanted['intent'], 'chat')
+    except tool_gateway.Denied as exc:
+        return _reply(str(exc), 'denied')
+
+    # Apart from recording a refusal, nothing with side effects may run above this line.
     decision = interrupt({'tool': wanted['intent'], 'summary': summary})
     if not decision.get('confirmed'):
         return {'answer': 'Cancelled. Nothing was changed.', 'status': 'cancelled', 'sources': []}
 
     user, key = _user(config), config['configurable']['thread_id']
-    try:
+
+    def act():
         if wanted['intent'] == 'request_leave':
             result = hr.request_leave(user, start, end, wanted['leave_type'], key)
-            text = f"Leave request sent for {result['days']} working day(s). The admin needs to approve it."
-        elif wanted['intent'] == 'delete_document':
+            return f"Leave request sent for {result['days']} working day(s). The admin needs to approve it."
+        if wanted['intent'] == 'delete_document':
             library.delete(user, wanted['document_id'])
-            text = f"Deleted \"{wanted['document']}\"."
-        elif wanted['intent'] == 'publish_document':
+            return f"Deleted \"{wanted['document']}\"."
+        if wanted['intent'] == 'publish_document':
             library.publish(user, wanted['document_id'])
-            text = f"Published \"{wanted['document']}\"."
-        elif wanted['intent'] == 'change_audience':
+            return f"Published \"{wanted['document']}\"."
+        if wanted['intent'] == 'change_audience':
             library.change_audience(user, wanted['document_id'], wanted['audience'])
-            text = f"\"{wanted['document']}\" is now visible to {wanted['audience']}."
-        else:
-            result = tickets.create_ticket(user, title, wanted['description'] or state['question'], key)
-            text = f"Ticket #{result['id']} created: {result['title']}."
+            return f"\"{wanted['document']}\" is now visible to {wanted['audience']}."
+        result = tickets.create_ticket(user, title, wanted['description'] or state['question'], key)
+        return f"Ticket #{result['id']} created: {result['title']}."
+
+    status = 'answered'
+    try:
+        text = tool_gateway.run(user, wanted['intent'], 'chat', act, confirmed=True)
+    except tool_gateway.Denied as exc:
+        text, status = str(exc), 'denied'
     except ValueError as exc:
         text = str(exc)
     except HTTPException as exc:  # includes "you do not have access"
         text = exc.detail
-    return _reply(text)
+    return _reply(text, status)
 
 
 def build_graph(checkpointer):

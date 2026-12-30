@@ -6,7 +6,7 @@ from app.agent import graph, router
 
 
 @pytest.fixture
-def ticket_flow(monkeypatch, make_user):
+def ticket_flow(monkeypatch, make_user, tool_records):
     created = []
     monkeypatch.setattr(router, 'plan', lambda *args: router.Plan(intent='create_ticket', title='VPN broken'))
     monkeypatch.setattr(graph.tickets, 'create_ticket',
@@ -51,7 +51,7 @@ def test_employee_delete_is_refused_and_logged(monkeypatch, make_user):
     assert logged == ['access_denied']
 
 
-def test_admin_delete_needs_confirmation(monkeypatch, make_user):
+def test_admin_delete_needs_confirmation(monkeypatch, make_user, tool_records):
     deleted = []
     monkeypatch.setattr(graph.library, 'find', lambda user, name: [{'id': 'doc-1', 'title': 'handbook.pdf'}])
     monkeypatch.setattr(graph.library, 'delete', lambda user, doc_id: deleted.append(doc_id))
@@ -91,3 +91,13 @@ def test_irrelevant_passages_give_no_answer(policy_flow):
 def test_unsupported_answer_is_withheld(policy_flow):
     state = policy_flow(grounded=False)
     assert state['answer'] == graph.UNSUPPORTED and state['sources'] == []
+
+
+def test_permission_removed_while_paused_blocks_the_action(monkeypatch, ticket_flow):
+    compiled, config, _, created = ticket_flow
+    policy = graph.tool_gateway.policy()
+    rule = policy.tools['create_ticket'].model_copy(update={'roles': ['admin']})
+    monkeypatch.setattr(graph.tool_gateway, 'policy',
+                        lambda: policy.model_copy(update={'tools': {**policy.tools, 'create_ticket': rule}}))
+    done = compiled.invoke(Command(resume={'confirmed': True}), config)
+    assert done['status'] == 'denied' and created == []

@@ -87,10 +87,19 @@ RIUS_CAPTURE_CONTENT=false
 
 ```
 
-## 8. Get a Groq API key
+## 8. Get model API keys
 
-Create a key in the [Groq Console](https://console.groq.com/) and set it as `GROQ_API_KEY`. NeMo Guardrails and the
-backup chat model both need it. Without it, only the built-in guardrail rules run.
+Chat models are tried in this order, and a provider without a key is skipped:
+
+| Order | Provider | Setting | Where to create the key |
+|---|---|---|---|
+| 1 | Google Gemini | `GOOGLE_API_KEY` | [Google AI Studio](https://aistudio.google.com/) |
+| 2 | OpenRouter | `OPENROUTER_API_KEY` | [OpenRouter](https://openrouter.ai/) |
+| 3 | Groq | `GROQ_API_KEY` | [Groq Console](https://console.groq.com/) |
+| 4 | Amazon Bedrock | AWS credentials | AWS account |
+
+One key is enough to start. NeMo Guardrails uses the same providers. Free tiers may use your prompts to improve
+their products, so send demo data only.
 
 ## 9. Create the `.env` file
 
@@ -98,7 +107,7 @@ backup chat model both need it. Without it, only the built-in guardrail rules ru
 Copy-Item .env.example .env
 ```
 
-Copy it only the first time, because it overwrites an existing `.env`. Fill in the values. `.env.example` lists every setting with its default. NeMo Guardrails and the fallback model need `GROQ_API_KEY`.
+Copy it only the first time, because it overwrites an existing `.env`. Fill in the values. `.env.example` lists every setting with its default. The model keys are described in step 8.
 Set `DEMO_PASSWORD` (12+ characters) before seeding, or leave it empty to get random passwords.
 
 ## 10. Create the database tables and demo data
@@ -123,6 +132,7 @@ uvicorn app.main:app --reload
 ## 12. Deployment secrets
 
 The GitHub environment `production` needs the secrets listed in the "Validate Application Secrets" step of
-`.github/workflows/cicd.yaml`, plus `GROQ_API_KEY` and `ECR_REPOSITORY_NAME`. The EC2 runner needs the label
+`.github/workflows/cicd.yaml`, plus `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`,
+`GROQ_API_KEY` and `ECR_REPOSITORY_NAME`. The EC2 runner needs the label
 `atlas-ec2`. Set the variable `COOKIE_SECURE=true` once HTTPS is in front. After the first deployment, run the
 seed script once against the production database to create the admin.

@@ -52,6 +52,14 @@ A keyword hit must share at least two meaningful words with the question (one if
 | Built-in rules before NeMo | NeMo alone | Cheap checks run first |
 | RAGAS and DeepEval | One tool | RAGAS for experiments, DeepEval as the release gate |
 
+## LLM gateway
+
+`rag/gateway.py` sends every chat call (answers, grading, grounding, rewriting and intent planning) through a
+LiteLLM router. Providers are tried in this order: Google Gemini, OpenRouter, Groq, Amazon Bedrock. A provider
+without a key is skipped, and the next one takes over when a call fails or returns nothing. It runs inside the app,
+so there is no extra service. Each call logs the provider, model, tokens and estimated cost. NeMo Guardrails uses
+the same gateway. Embeddings stay outside it: Bedrock, with a Pinecone-hosted backup.
+
 ## Guardrails
 
 | Stage | Check | Function | If the check cannot run |
@@ -100,6 +108,40 @@ Uploading and user management are done on their pages.
 
 The MCP server (`mcp_servers/ticket_server.py`) exposes `create_ticket` and `check_ticket_status` to other clients.
 
+## Tool gateway
+
+The chat agent and the MCP server run every tool through `agent/tool_gateway.py`, which checks
+`agent/tool_policy.yaml`:
+
+1. Permission: the tool and channel (chat or MCP) must be listed for the user's role, and department if named.
+2. Confirmation: chat actions run only after the user confirms. Permission is checked before asking and again
+   when running.
+3. Rate limit: per user and tool, counted in each process, so chat and MCP count separately.
+4. Audit: each decision is written to `audit_events` as `tool_call`, without arguments. Refusals also appear on the
+   Guardrails page.
+
+The tools keep their own role checks, and document search keeps its department filter. Pages such as Documents and
+Users are API routes, not agent tools, and are protected by `require('admin')`.
+
+Over MCP only ticket tools are allowed. The MCP client starts the server itself (stdio), and asking before a tool
+runs is the client's job. For VS Code, put this in `.vscode/mcp.json`; it prompts for the token, so none is saved
+in the file:
+
+```json
+{
+  "inputs": [{"type": "promptString", "id": "atlasToken", "description": "atlas_session cookie", "password": true}],
+  "servers": {
+    "atlas-tickets": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["-m", "mcp_servers.ticket_server"],
+      "cwd": "${workspaceFolder}",
+      "env": {"ATLAS_SESSION_TOKEN": "${input:atlasToken}"}
+    }
+  }
+}
+```
+
 ## Main functions
 
 | Module | Functions | Purpose |
@@ -110,10 +152,12 @@ The MCP server (`mcp_servers/ticket_server.py`) exposes `create_ticket` and `che
 | `services/memory.py` | `open_conversation`, `history`, `save_turn` | Private chat history |
 | `rag/retrieval.py` | `retrieve`, `rerank`, `reciprocal_rank_fusion` | Permission-aware search |
 | `rag/llm.py` | `answer`, `complete`, `rewrite_question`, `embed_query`, `embed_documents` | Model calls |
+| `rag/gateway.py` | `chat`, `router` | LiteLLM router with fallback |
 | `rag/checks.py` | `relevant`, `reword`, `grounded` | Relevance grading and grounding |
 | `guardrails/pii.py` | `mask` | Hide personal data |
 | `rag/vector.py` | `search`, `upsert`, `set_audience`, `delete_document` | Pinecone |
 | `agent/graph.py` | `chat`, `resume`, `build_graph` | LangGraph flow |
+| `agent/tool_gateway.py` | `check`, `run` | Authorization for agent tools |
 | `agent/router.py` | `plan`, `admin_command` | Intent routing |
 | `guardrails/moderation.py` | `check`, `record`, `warning_text` | Warnings |
 | `guardrails/nemo.py` | `allowed` | NeMo rails |

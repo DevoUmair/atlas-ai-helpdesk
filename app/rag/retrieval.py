@@ -10,7 +10,7 @@ import re
 
 from app.core.config import settings
 from app.core.db import connection
-from app.rag.llm import BEDROCK, _pinecone, embed_query
+from app.rag.llm import BEDROCK, _pinecone, document_name, embed_query
 from app.core.observability import trace
 from app.rag.vector import search as vector_search
 
@@ -69,7 +69,7 @@ def rerank(question, passages, top_k):
     try:
         result = _pinecone().inference.rerank(
             model=s.rerank_model, query=question, top_n=min(top_k, len(passages)), return_documents=False,
-            documents=[{'id': p['id'], 'text': f"{p['section']}\n{p['content']}"} for p in passages],
+            documents=[{'id': p['id'], 'text': f"{document_name(p['title'])}\n{p['section']}\n{p['content']}"} for p in passages],
             parameters={'truncate': 'END'})
         return [{**passages[item.index], 'score': item.score}
                 for item in result.data if item.score >= s.rerank_min_score]

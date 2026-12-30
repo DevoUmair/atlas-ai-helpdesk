@@ -1,12 +1,7 @@
 # Input rail: checks the user's message before retrieval.
 # Output rail: checks the answer before it is shown.
-models:
-  - type: main
-    engine: openai
-    model: openai/gpt-oss-120b
-    api_key_env_var: GROQ_API_KEY
-    parameters:
-      base_url: https://api.groq.com/openai/v1
+# The model is supplied in code (app/guardrails/nemo.py).
+models: []
 
 rails:
   input:

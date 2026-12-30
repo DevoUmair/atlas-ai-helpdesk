@@ -13,7 +13,7 @@ from app.core.observability import initialize
 
 initialize()
 
-from app.agent import graph
+from app.agent import graph, tool_gateway
 from app.api import admin, auth, chat, documents, users
 from app.core.config import settings
 from app.core.db import connection
@@ -28,8 +28,9 @@ log = logging.getLogger('atlas.api')
 @asynccontextmanager
 async def lifespan(_app):
     stop = threading.Event()
+    tool_gateway.policy()  # refuse to start with a missing or invalid tool policy
     if not nemo.enabled():
-        log.warning('NeMo Guardrails is OFF (needs NEMO_ENABLED=true and GROQ_API_KEY); only built-in rules apply')
+        log.warning('NeMo Guardrails is OFF (NEMO_ENABLED=false); only built-in rules apply')
     try:
         graph.app_graph()  # creates the checkpoint tables
     except Exception:

@@ -13,7 +13,7 @@ from app.rag.aws import client
 from app.core.config import settings
 from app.core.db import audit, connection
 from app.guardrails.rules import contains_sensitive_output, is_injection
-from app.rag.llm import embed_documents
+from app.rag.llm import document_name, embed_documents
 from app.core.observability import initialize, trace
 from app.rag.vector import delete_document, upsert
 from worker.chunking import chunk_pages, parse
@@ -63,7 +63,8 @@ def process(doc):
     except nemo.Unavailable:
         warnings.append('the NeMo safety scan could not run')
 
-    provider, embeddings = embed_documents([f'{section}\n{content}' for _, section, content in parts])
+    provider, embeddings = embed_documents([f'{document_name(doc["title"])}\n{section}\n{content}'
+                                             for _, section, content in parts])
     ids = [f'{doc["id"]}:{doc["current_version"]}:{i}' for i in range(len(parts))]
     vectors = [{'id': ids[i], 'values': embeddings[i],
                 'metadata': {'document_id': str(doc['id']), 'page': page, 'allowed_groups': doc['allowed_groups']}}

@@ -1,18 +1,19 @@
-"""Model calls: Amazon Bedrock first, with optional fallbacks.
+"""Model calls for chat and embeddings.
 
-Chat falls back to Groq. Embeddings fall back to a Pinecone-hosted model.
+Chat calls go through the LiteLLM gateway (app/rag/gateway.py): Gemini, OpenRouter,
+Groq, then Bedrock. Embeddings use Bedrock first, fall back to a Pinecone-hosted model and stay outside the gateway.
 Vectors from different embedding models are not comparable, so each provider
 is identified by name and stored in its own Pinecone namespace.
 """
 import logging
-import time
+import re
 from functools import lru_cache
 
-import httpx
 from botocore.exceptions import BotoCoreError, ClientError
 from pinecone import Pinecone
 
-from app.rag.aws import bedrock_chat, bedrock_embed
+from app.rag import gateway
+from app.rag.aws import bedrock_embed
 from app.core.config import settings
 from app.core.observability import trace
 
@@ -21,7 +22,6 @@ log = logging.getLogger(__name__)
 BEDROCK = 'bedrock'
 FALLBACK = 'fallback'
 BEDROCK_ERRORS = (BotoCoreError, ClientError)
-GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 
 @lru_cache(maxsize=1)
@@ -77,35 +77,17 @@ def embed_query(text):
     return vectors
 
 
-def _groq_chat(system, prompt):
-    s = settings()
-    payload = {'model': s.groq_chat_model, 'temperature': 0.1, 'max_completion_tokens': 2000,
-               'messages': [{'role': 'system', 'content': system},
-                            {'role': 'user', 'content': prompt}]}
-    if 'gpt-oss' in s.groq_chat_model:
-        payload['reasoning_effort'] = 'low'
-    for attempt in range(3):
-        response = httpx.post(GROQ_URL, json=payload, timeout=60,
-                              headers={'Authorization': f'Bearer {s.groq_api_key}'})
-        if response.status_code not in (429, 500, 502, 503) or attempt == 2:
-            break
-        time.sleep(2 ** attempt)
-    response.raise_for_status()
-    content = response.json()['choices'][0]['message']['content']
-    if not content:
-        raise RuntimeError('Groq returned an empty answer')
-    return content
+def document_name(title):
+    """A file name as words, e.g. 'travel_guide.pdf' -> 'travel guide'.
+
+    Sections often never name their own document, so this is added wherever a passage is judged or indexed.
+    """
+    return re.sub(r'[_-]+', ' ', re.sub(r'\.(pdf|docx|txt|md)$', '', title, flags=re.I)).strip()
 
 
 def complete(system, prompt):
-    """One model call: Bedrock first, Groq if Bedrock fails."""
-    try:
-        return bedrock_chat(system, prompt)
-    except BEDROCK_ERRORS as exc:
-        if not (settings().fallback_enabled and settings().groq_api_key):
-            raise
-        log.warning('Bedrock chat failed, using Groq %s: %s', settings().groq_chat_model, exc)
-    return _groq_chat(system, prompt)
+    """One model call through the LLM gateway."""
+    return gateway.chat(system, prompt)
 
 
 @trace("answer")

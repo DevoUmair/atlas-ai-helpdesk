@@ -12,8 +12,12 @@ class Settings(BaseSettings):
     bedrock_embed_model:str='amazon.titan-embed-text-v2:0'
     bedrock_chat_model:str='amazon.nova-lite-v1:0'
     embed_dim:int=1024
-    # Fallbacks used when Bedrock fails
-    fallback_enabled:bool=True
+    # Chat models, tried in this order: Gemini, OpenRouter, Groq, then Bedrock above
+    google_api_key:str=''
+    gemini_chat_model:str='gemini-3.5-flash-lite'
+    openrouter_api_key:str=''
+    openrouter_chat_model:str='nvidia/nemotron-3.5-lightning:free'
+    fallback_enabled:bool=True  # false: only the first chat model, and no backup embeddings
     groq_api_key:str=''
     groq_chat_model:str='openai/gpt-oss-120b'
     fallback_embed_model:str='llama-text-embed-v2'  # hosted by Pinecone
@@ -47,7 +51,7 @@ class Settings(BaseSettings):
     login_per_minute:int=5
     # Background processing and optional guardrails
     worker_enabled:bool=True
-    nemo_enabled:bool=True  # needs GROQ_API_KEY; regex rules apply either way
+    nemo_enabled:bool=True  # uses the chat models above; regex rules apply either way
     signup_enabled:bool=True  # new accounts wait for the admin's approval
 
 

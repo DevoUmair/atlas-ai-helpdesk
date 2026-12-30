@@ -2,7 +2,7 @@
 
 An internal assistant for **HR, IT and Finance**. Employees chat and get answers from their own department's documents, with sources. One admin manages documents, people and safety.
 
-Built with FastAPI, LangGraph, Amazon Bedrock (Groq fallback), Pinecone, PostgreSQL, S3 and NeMo Guardrails.
+Built with FastAPI, LangGraph, a LiteLLM gateway (Gemini, OpenRouter, Groq, Bedrock), Pinecone, PostgreSQL, S3 and NeMo Guardrails.
 
 Document answers are checked for relevance and grounding, and personal data is masked. See [docs/architecture.md](docs/architecture.md#guardrails).
 
@@ -85,8 +85,8 @@ app/
   core/              settings, database, middleware, limits, tracing
   security/          sessions, roles, password hashing
   services/          document actions, conversation memory
-  rag/               Bedrock/Groq calls, Pinecone, hybrid retrieval
-  agent/             LangGraph flow and intent routing
+  rag/               model gateway, embeddings, Pinecone, hybrid retrieval
+  agent/             LangGraph flow, intent routing, tool authorization gateway
   guardrails/        built-in rules, NeMo, warnings, NeMo config
   tools/             leave and ticket tools
   static/, templates/  web interface

@@ -1,0 +1,13 @@
+# Who may run which tool, and from where. A tool or channel that is not listed is refused.
+#   roles: employee, admin          departments (optional): HR, IT, Finance
+#   channels: chat, mcp             confirm_in_chat: the user must confirm before it runs
+# Over MCP, asking the user before a tool runs is the MCP client's job.
+default: deny
+tools:
+  leave_balance:    {roles: [employee, admin], channels: [chat], confirm_in_chat: false, limit_per_minute: 30}
+  request_leave:    {roles: [employee, admin], channels: [chat], confirm_in_chat: true, limit_per_minute: 5}
+  ticket_status:    {roles: [employee, admin], channels: [chat, mcp], confirm_in_chat: false, limit_per_minute: 30}
+  create_ticket:    {roles: [employee, admin], channels: [chat, mcp], confirm_in_chat: true, limit_per_minute: 5}
+  publish_document: {roles: [admin], channels: [chat], confirm_in_chat: true, limit_per_minute: 20}
+  change_audience:  {roles: [admin], channels: [chat], confirm_in_chat: true, limit_per_minute: 20}
+  delete_document:  {roles: [admin], channels: [chat], confirm_in_chat: true, limit_per_minute: 10}

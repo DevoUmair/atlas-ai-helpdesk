@@ -1,11 +1,6 @@
 # Checks passages of an uploaded document for hidden instructions, so the admin is warned before publishing.
-models:
-  - type: main
-    engine: openai
-    model: openai/gpt-oss-120b
-    api_key_env_var: GROQ_API_KEY
-    parameters:
-      base_url: https://api.groq.com/openai/v1
+# The model is supplied in code (app/guardrails/nemo.py).
+models: []
 
 rails:
   input:
