@@ -14,6 +14,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from fastapi import HTTPException
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
@@ -276,10 +277,24 @@ def _result(graph, state, thread_id):
     return {'answer': state['answer'], 'sources': state.get('sources', []), 'status': state.get('status', 'answered')}
 
 
-def chat(user, question, history, thread_id):
-    graph = app_graph()
+class _Progress(BaseCallbackHandler):
+    """Tells the caller which step of the graph is starting."""
+
+    def __init__(self, report):
+        self.report = report
+
+    def on_chain_start(self, serialized, inputs, *, metadata=None, **kwargs):
+        step = (metadata or {}).get('langgraph_node')
+        if step and step == kwargs.get('name'):
+            self.report(step)
+
+
+def chat(user, question, history, thread_id, report=None):
+    graph, config = app_graph(), _config(user, thread_id)
+    if report:
+        config['callbacks'] = [_Progress(report)]
     try:
-        state = graph.invoke({'question': question, 'history': history}, _config(user, thread_id))
+        state = graph.invoke({'question': question, 'history': history}, config)
     except Exception:
         graph.checkpointer.delete_thread(thread_id)  # a failed question is simply asked again
         raise

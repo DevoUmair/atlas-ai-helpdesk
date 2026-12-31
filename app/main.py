@@ -13,7 +13,7 @@ from app.core.observability import initialize
 
 initialize()
 
-from app.agent import graph, tool_gateway
+from app.agent import graph, smalltalk, tool_gateway
 from app.api import admin, auth, chat, documents, users
 from app.core.config import settings
 from app.core.db import connection
@@ -52,7 +52,7 @@ templates = Jinja2Templates(directory=BASE / 'templates')
 
 @app.get('/', response_class=HTMLResponse)
 def home(request: Request):
-    return templates.TemplateResponse('index.html', {'request': request})
+    return templates.TemplateResponse('index.html', {'request': request, 'assistant': smalltalk.NAME})
 
 
 @app.get('/health/live')

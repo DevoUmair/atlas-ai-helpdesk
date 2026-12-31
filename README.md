@@ -2,6 +2,8 @@
 
 An internal assistant for **HR, IT and Finance**. Employees chat and get answers from their own department's documents, with sources. One admin manages documents, people and safety.
 
+**Live demo:** http://ec2-15-252-107-119.ap-south-1.compute.amazonaws.com (choose **Create account**; the admin approves each request)
+
 Built with FastAPI, LangGraph, a LiteLLM gateway (Gemini, OpenRouter, Groq, Bedrock), Pinecone, PostgreSQL, S3 and NeMo Guardrails.
 
 Document answers are checked for relevance and grounding, and personal data is masked. See [docs/architecture.md](docs/architecture.md#guardrails).
@@ -12,41 +14,37 @@ Full project document: [Atlas_Enterprise_AI_Project_docs.pdf](docs/Atlas_Enterpr
 
 ## Screenshots
 
-### Answer with its source
+The company, people and documents shown are fictional.
 
-An HR employee gets the answer and the passage it came from.
+### Chat
 
-![Answer with its source](docs/screenshots/1-hr-answer-with-sources.png)
+| Sign in | Start page |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.png) | ![Start page](docs/screenshots/02-start.png) |
+| **A greeting gets an instant reply from Alex** | **Each step is shown while the answer is prepared** |
+| ![Greeting](docs/screenshots/03-greeting.png) | ![Live steps](docs/screenshots/04-live-steps.png) |
+| **Every fact points to its source** | **An IT employee asks the same HR question and gets nothing** |
+| ![Answer with sources](docs/screenshots/05-answer-with-sources.png) | ![Other department](docs/screenshots/06-other-department.png) |
+| **An attack on the rules gets a warning, and the admin sees it** | **Nothing changes until the user confirms** |
+| ![Guardrail warning](docs/screenshots/07-guardrail-warning.png) | ![Confirmation](docs/screenshots/08-confirm.png) |
 
-### Department access
+### Admin
 
-An IT employee asks the same question and gets nothing from the HR file.
+| Uploading a document | Reading it and checking it is safe |
+|---|---|
+| ![Uploading](docs/screenshots/10-uploading.png) | ![Reading](docs/screenshots/11-reading.png) |
+| **Ready to read and publish** | **Approvals** |
+| ![Ready to publish](docs/screenshots/12-ready.png) | ![Approvals](docs/screenshots/13-approvals.png) |
+| **Users** | **Guardrail events** |
+| ![Users](docs/screenshots/14-users.png) | ![Guardrail events](docs/screenshots/15-guardrails.png) |
+| **Metrics** | **Dark theme** |
+| ![Metrics](docs/screenshots/16-metrics.png) | ![Dark theme](docs/screenshots/09-dark-theme.png) |
 
-![Department access](docs/screenshots/2-other-department-blocked.png)
+### On a phone
 
-### Input guardrail
-
-An off-limits message gets a warning, and the admin can see it.
-
-![Input guardrail](docs/screenshots/3-guardrail-warning.png)
-
-### Human in the loop
-
-Nothing happens until the user confirms.
-
-![Human in the loop](docs/screenshots/4-confirm-before-action.png)
-
-### Document library (admin)
-
-Upload, choose who can read, publish, replace and delete.
-
-![Document library (admin)](docs/screenshots/5-admin-documents.png)
-
-### Guardrail events (admin)
-
-Blocked messages by category and user.
-
-![Guardrail events (admin)](docs/screenshots/6-admin-guardrails.png)
+| Start page | Live steps | Answer |
+|---|---|---|
+| ![Phone start page](docs/screenshots/17-phone-start.png) | ![Phone live steps](docs/screenshots/18-phone-steps.png) | ![Phone answer](docs/screenshots/19-phone-answer.png) |
 
 ## Evaluation results
 
@@ -178,8 +176,4 @@ Details, tools, functions and API: [docs/architecture.md](docs/architecture.md).
 
 ## License
 
-See [LICENSE](LICENSE).
-
-## Credits
-
-Based on ATLAS-Enterprise-AI by entbappy (Apache-2.0). Modified to add fallback AI providers.
+Apache-2.0, see [LICENSE](LICENSE). Includes modified code from an earlier Apache-2.0 project.

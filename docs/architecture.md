@@ -18,7 +18,9 @@ permissions.
 Browser
  -> middleware (request ID, size limit, CSRF header)
  -> session and department from the database
- -> rate limit and daily limit
+ -> rate limit
+ -> greeting, thanks or goodbye -> Alex replies at once (no model call)
+ -> daily limit
  -> guardrails: built-in rules, then NeMo input rail      (violation: warning, logged)
  -> LangGraph planner
       policy question -> retrieve -> grade -> generate -> verify
@@ -27,6 +29,9 @@ Browser
       action          -> confirm (pauses) -> run once
       data command by an employee -> refused and logged
 ```
+
+The page shows each LangGraph step as it starts, using `POST /api/chat/stream`. `POST /api/chat` gives the same answer
+in one piece.
 
 ## Retrieval
 
@@ -160,6 +165,7 @@ in the file:
 | `agent/graph.py` | `chat`, `resume`, `build_graph` | LangGraph flow |
 | `agent/tool_gateway.py` | `check`, `run` | Authorization for agent tools |
 | `agent/router.py` | `plan`, `admin_command` | Intent routing |
+| `agent/smalltalk.py` | `kind`, `reply` | Instant replies to greetings, and the assistant's name |
 | `guardrails/moderation.py` | `check`, `record`, `warning_text` | Warnings |
 | `guardrails/nemo.py` | `allowed` | NeMo rails |
 | `worker/chunking.py` | `parse`, `chunk_pages` | Split documents by heading |
@@ -172,7 +178,7 @@ Interactive documentation: `/api/docs`. State-changing requests need the header 
 | Route | Who |
 |---|---|
 | `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/auth/me` | Anyone |
-| `POST /api/chat`, `/api/actions/{id}/decision`, `/api/feedback`; `GET /api/conversations/{id}/messages` | Signed in |
+| `POST /api/chat`, `/api/chat/stream`, `/api/actions/{id}/decision`, `/api/feedback`; `GET /api/conversations/{id}/messages` | Signed in |
 | `GET /api/documents`; `POST /uploads`, `/{id}/complete`, `/{id}/publish`, `/{id}/audience`; `DELETE /{id}` | Admin |
 | `GET`, `POST /api/admin/users`; `PATCH`, `DELETE /api/admin/users/{id}` | Admin |
 | `GET /api/admin/approvals`, `/guardrails`, `/metrics` | Admin |

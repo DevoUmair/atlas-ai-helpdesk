@@ -21,21 +21,24 @@ function toast(message,type=''){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.className='',4500);
 }
 
-async function api(path,{body,headers,...options}={}){
+async function send(path,{body,headers,...options}={}){
   const res=await fetch(path,{...options,body:body&&JSON.stringify(body),
     headers:{'Content-Type':'application/json','X-Requested-With':'atlas',...headers}});
-  const data=await res.json().catch(()=>({}));
   if(!res.ok){
+    const data=await res.json().catch(()=>({}));
     if(res.status===401&&me)showAuth();
     const detail=Array.isArray(data.detail)?data.detail.map(d=>d.msg).join('; '):data.detail;
     throw Error(detail||`Request failed (${res.status})`);
   }
-  return data;
+  return res;
 }
+const api=async(path,options)=>(await send(path,options)).json().catch(()=>({}));
+// Show a spinner on a button and stop it being pressed twice.
+function working(control,on){if(control){control.disabled=on;control.classList.toggle('loading',on)}}
 // Run an action from a button, reporting any error.
 async function attempt(control,action){
-  if(control)control.disabled=true;
-  try{await action()}catch(e){toast(e.message,'error')}finally{if(control)control.disabled=false}
+  working(control,true);
+  try{await action()}catch(e){toast(e.message,'error')}finally{working(control,false)}
 }
 function ask(title,text){
   const box=$('confirmBox');$('confirmTitle').textContent=title;$('confirmText').textContent=text;box.returnValue='';box.showModal();
@@ -48,18 +51,38 @@ const departmentOptions=selected=>AUDIENCES.map(([value,label])=>new Option(labe
 const audienceName=value=>(AUDIENCES.find(a=>a[0]===value)||[value,value])[1];
 
 /* ---------- navigation ---------- */
-const views={chat:['Chat'],documents:['Documents',()=>loadDocuments()],approvals:['Approvals',()=>loadApprovals()],
-  users:['Users',()=>loadUsers()],guardrails:['Guardrails',()=>loadGuardrails()],metrics:['Metrics',()=>loadMetrics()]};
+// Title, subtitle, loader, and the containers that loader fills.
+const views={
+  chat:['Chat',`${document.body.dataset.assistant}, your help desk assistant`],
+  documents:['Documents','Upload, check and publish what each department can read',()=>loadDocuments(),['docs']],
+  approvals:['Approvals','Nothing here takes effect until you decide',()=>loadApprovals(),['signups','reviews','leave','tickets']],
+  users:['Users','Accounts, departments and roles',()=>loadUsers(),['userRows']],
+  guardrails:['Guardrails','Messages that broke the usage rules',()=>loadGuardrails(),['categories','people','eventRows']],
+  metrics:['Metrics','How the assistant is being used',()=>loadMetrics(),['usage','docStats','feedbackStats']]};
 let current='chat';
-function view(name){
+function skeletons(id){
+  const box=$(id);
+  if(box.childElementCount)return; // keep what is already shown while it is refreshed
+  for(let i=0;i<3;i++){
+    if(box.tagName!=='TBODY'){box.append(el('div','skeleton'));continue}
+    const row=el('tr','skeleton-row'),cell=el('td');
+    cell.colSpan=6;cell.append(el('div','skeleton'));row.append(cell);box.append(row);
+  }
+}
+async function view(name,control){
   current=name;
   Object.keys(views).forEach(x=>$(x+'View').classList.toggle('hidden',x!==name));
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
-  $('heading').textContent=views[name][0];
-  if(views[name][1])attempt(null,views[name][1]).then(drawIcons);
+  const [title,subtitle,load,boxes=[]]=views[name];
+  $('heading').textContent=title;$('subheading').textContent=subtitle;
+  if(!load)return;
+  boxes.forEach(skeletons);
+  await attempt(control,load);
+  boxes.forEach(id=>$(id).querySelectorAll(':scope>.skeleton,:scope>.skeleton-row').forEach(n=>n.remove())); // left over when loading failed
+  drawIcons();
 }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>view(b.dataset.view));
-document.querySelectorAll('.refresh').forEach(b=>b.onclick=()=>view(current));
+document.querySelectorAll('.refresh').forEach(b=>b.onclick=()=>view(current,b));
 $('themeToggle').onclick=()=>{
   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=theme;localStorage.setItem('atlas_theme',theme);
@@ -75,17 +98,18 @@ $('signInTab').onclick=()=>authTab(false);$('signUpTab').onclick=()=>authTab(tru
 function authMessage(text){$('authMessage').textContent=text;$('authMessage').classList.remove('hidden')}
 function formData(form){return Object.fromEntries(new FormData(form))}
 $('loginForm').onsubmit=async e=>{
-  e.preventDefault();$('authMessage').classList.add('hidden');
+  e.preventDefault();$('authMessage').classList.add('hidden');working(e.submitter,true);
   try{const user=await api('/api/auth/login',{method:'POST',body:formData(e.target)});e.target.reset();start(user)}
-  catch(err){authMessage(err.message)}
+  catch(err){authMessage(err.message)}finally{working(e.submitter,false)}
 };
 $('signupForm').onsubmit=async e=>{
-  e.preventDefault();
+  e.preventDefault();working(e.submitter,true);
   try{const r=await api('/api/auth/signup',{method:'POST',body:formData(e.target)});e.target.reset();authTab(false);authMessage(r.message)}
-  catch(err){authMessage(err.message)}
+  catch(err){authMessage(err.message)}finally{working(e.submitter,false)}
 };
 function showAuth(){
-  me=null;resetChat();['docs','userRows','eventRows'].forEach(id=>$(id).replaceChildren());
+  me=null;resetChat();uploads.clear();$('uploads').replaceChildren();
+  Object.values(views).flatMap(v=>v[3]||[]).forEach(id=>$(id).replaceChildren()); // the next user starts with empty pages
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   $('shell').classList.add('hidden');$('authView').classList.remove('hidden');drawIcons();
 }
@@ -133,9 +157,41 @@ function format(target,text){
 function addTurn(role){
   $('hero').classList.add('hidden');
   const turn=el('div','turn '+role),bubble=el('div','bubble');
-  if(role==='assistant'){const mark=el('span','mark');mark.append(icon('sparkles'));turn.append(mark)}
+  if(role==='assistant'){const orb=el('span','orb');orb.append(icon('sparkles'));turn.append(orb)}
   turn.append(bubble);$('messages').append(turn);
   return bubble;
+}
+// What the server is doing, by the name of the graph step it reports.
+const STEPS={planner:'Understanding your question',retrieve:'Searching the documents you can read',grade:'Choosing the best sources',
+  generate:'Writing the answer',verify:'Checking the answer against its sources',lookup:'Looking that up',confirm:'Preparing your request'};
+// The assistant's turn while an answer is prepared: finished steps are ticked, the current one moves.
+function thinking(){
+  const bubble=addTurn('assistant'),turn=bubble.parentElement,list=el('ul','live');
+  turn.classList.add('working');bubble.append(list);
+  const show=text=>{
+    const last=list.lastElementChild;
+    if(last){last.className='done';last.firstElementChild.replaceWith(icon('check'))}
+    const row=el('li','now'),dots=el('span','dots');dots.append(el('i'),el('i'),el('i'));
+    row.append(dots,el('span','',text));list.append(row);drawIcons();scrollDown();
+  };
+  show('Reading your message');
+  return {turn,bubble,step:name=>STEPS[name]&&show(STEPS[name])};
+}
+// Ask a question. The reply is one JSON line per step, then the result or an error.
+async function askQuestion(body,key,onStep){
+  const res=await send('/api/chat/stream',{method:'POST',headers:{'Idempotency-Key':key},body});
+  const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+  for(let buffer='';;){
+    const {value,done}=await reader.read();
+    if(done)throw Error('The connection was interrupted. Please try again.');
+    const lines=(buffer+value).split('\n');buffer=lines.pop();
+    for(const line of lines){
+      const event=JSON.parse(line);
+      if(event.step)onStep(event.step);
+      else if(event.error)throw Error(event.error);
+      else return event.result;
+    }
+  }
 }
 function addMessage(content,role,result={},live=false){
   const bubble=addTurn(role),sources=result.sources||[];
@@ -161,12 +217,12 @@ function addMessage(content,role,result={},live=false){
 }
 function confirmation(actionId){
   const actions=el('div','actions');
-  const decide=confirmed=>async()=>{
-    actions.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const decide=confirmed=>async e=>{
+    actions.querySelectorAll('button').forEach(b=>b.disabled=true);working(e.currentTarget,true);
     try{
       const r=await api(`/api/actions/${actionId}/decision`,{method:'POST',body:{confirmed}});
       actions.remove();addMessage(r.answer,'assistant',r);
-    }catch(e){toast(e.message,'error');actions.querySelectorAll('button').forEach(b=>b.disabled=false)}
+    }catch(err){toast(err.message,'error');actions.querySelectorAll('button').forEach(b=>working(b,false))}
   };
   actions.append(button('check','Confirm',decide(true),'btn small good'),button('x','Cancel',decide(false),'btn small bad'));
   return actions;
@@ -178,24 +234,26 @@ $('chatForm').onsubmit=async e=>{
   e.preventDefault();
   const question=$('question').value.trim();
   if(busy||!question)return;
-  if(question.length<3){toast('Please type at least 3 characters','error');return}
-  busy=true;$('send').disabled=true;
+  if(question.length<2){toast('Please type at least 2 characters','error');return}
+  busy=true;working($('send'),true);
   addMessage(question,'user');$('question').value='';autoGrow();
-  const typing=addTurn('assistant');typing.append(el('div','typing','Thinking…'));drawIcons();scrollDown();
+  const {turn,bubble,step}=thinking();
   const key=retryKey||newId();retryKey=null;
   try{
-    const r=await api('/api/chat',{method:'POST',headers:{'Idempotency-Key':key},body:{question,conversation_id:conversationId}});
-    typing.parentElement.remove();addMessage(r.answer,'assistant',r,true);
+    const r=await askQuestion({question,conversation_id:conversationId},key,step);
+    if(!turn.isConnected)return; // a new chat was started, or the user signed out, before the answer came
+    turn.remove();addMessage(r.answer,'assistant',r,true).classList.add('reveal');
   }catch(err){
-    typing.replaceChildren(el('p','',err.message),button('rotate-ccw','Try again',()=>{
+    turn.classList.remove('working');
+    bubble.replaceChildren(el('p','',err.message),button('rotate-ccw','Try again',()=>{
       if(busy)return;
-      typing.parentElement.previousElementSibling.remove();typing.parentElement.remove();
+      turn.previousElementSibling.remove();turn.remove();
       $('question').value=question;retryKey=key;$('chatForm').requestSubmit();
     }));
-    typing.classList.add('error');drawIcons();
-  }finally{busy=false;$('send').disabled=false;$('question').focus()}
+    bubble.classList.add('error');drawIcons();
+  }finally{busy=false;working($('send'),false);$('question').focus()}
 };
-function resetChat(){$('messages').replaceChildren();$('hero').classList.remove('hidden')}
+function resetChat(){$('messages').replaceChildren();$('hero').classList.remove('hidden');$('chatScroll').scrollTop=0}
 async function restoreConversation(){
   const id=conversationId;resetChat();
   try{
@@ -229,21 +287,44 @@ function postFile(url,fields,file,onProgress){
     xhr.send(form);
   });
 }
+const extension=name=>name.split('.').pop().toLowerCase();
+const fileTile=name=>el('span','file '+extension(name),extension(name));
+// One card per upload, from the first byte until the document is ready to publish.
+const uploads=new Map(); // document id -> its card, while it is being read
+function uploadCard(name){
+  const card=el('div','card upload'),head=el('div','upload-head'),text=el('div'),note=el('small'),percent=el('b');
+  const bar=el('div','bar'),fill=el('i'),stages=el('ol','stages');
+  ['Upload','Read and check','Ready to publish'].forEach(label=>stages.append(el('li','',label)));
+  text.append(el('strong','',name),note);head.append(fileTile(name),text,percent);bar.append(fill);
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',`Progress of ${name}`);
+  card.append(head,bar,stages);$('uploads').prepend(card);
+  const show=(stage,message,state='')=>{
+    card.className='card upload '+state;note.textContent=message;percent.textContent='';
+    [...stages.children].forEach((li,i)=>li.className=i<stage||state==='ok'?'done':i===stage?'now':'');
+  };
+  const close=()=>{head.append(button('x','Close',()=>card.remove(),'btn small ghost'));drawIcons()};
+  show(0,'Preparing…');
+  return {
+    sent(p){show(0,p<100?'Uploading…':'Saving…');percent.textContent=p+'%';fill.style.width=p+'%';bar.setAttribute('aria-valuenow',p)},
+    reading(){show(1,'Reading the file and checking it is safe. This can take a minute.','reading');bar.removeAttribute('aria-valuenow')},
+    ready(){fill.style.width='100%';show(2,'Ready. Read it below, then publish it.','ok');close()},
+    failed(message){show([...stages.children].findIndex(li=>li.className==='now'),message,'bad');close()}
+  };
+}
 async function uploadFile(file){
   const replaces=replacing;replacing=null;
   if(uploading||!file)return;
   if(!replaces&&!$('audience').value){toast('Choose which department can read this document first','error');$('file').value='';return}
   if(!/\.(pdf|docx|txt|md)$/i.test(file.name)){toast('Allowed types: PDF, DOCX, TXT, MD','error');return}
   if(file.size>10485760){toast('Maximum file size is 10 MB','error');return}
-  uploading=true;const status=$('uploadStatus');status.classList.remove('hidden');
+  uploading=true;$('dropzone').classList.add('busy');const card=uploadCard(file.name);
   try{
-    status.textContent=`Preparing ${file.name}…`;
     const r=await api('/api/documents/uploads',{method:'POST',headers:{'Idempotency-Key':newId()},body:{filename:file.name,audience:$('audience').value||'all-staff',replaces}});
-    await postFile(r.upload_url,r.fields,file,p=>status.textContent=`Uploading ${file.name}: ${p}%`);
+    await postFile(r.upload_url,r.fields,file,card.sent);
     await api(`/api/documents/${r.document_id}/complete`,{method:'POST'});
-    status.textContent=`${file.name} is being indexed. Refresh in a moment, then publish it.`;
-  }catch(err){status.textContent=`Upload failed: ${err.message}`}
-  finally{uploading=false;$('file').value='';await attempt(null,loadDocuments)}
+    uploads.set(r.document_id,card);card.reading();
+  }catch(err){card.failed(`Upload failed: ${err.message}`)}
+  finally{uploading=false;$('dropzone').classList.remove('busy');$('file').value='';await attempt(null,()=>loadDocuments())}
 }
 $('file').onchange=()=>uploadFile($('file').files[0]);
 $('file').onclick=e=>{if(e.isTrusted)replacing=null};
@@ -262,8 +343,24 @@ async function preview(d){
 function publishButton(d,reload){
   return button('check','Publish',e=>attempt(e.currentTarget,async()=>{await api(`/api/documents/${d.id}/publish`,{method:'POST'});toast('Published');await reload()}),'btn small good');
 }
-async function loadDocuments(){
+// While a document is being read, check again every 3 seconds and redraw only when something changed.
+let documentTimer,shownDocuments;
+function watchDocuments(){
+  clearTimeout(documentTimer);
+  documentTimer=setTimeout(()=>{if(me&&current==='documents')loadDocuments(true).catch(watchDocuments)},3000);
+}
+async function loadDocuments(quiet){
   const {documents}=await api('/api/documents');
+  documents.forEach(d=>{
+    const card=uploads.get(d.id);
+    if(!card||!['review','failed'].includes(d.status))return;
+    uploads.delete(d.id);
+    if(d.status==='review')card.ready();else card.failed('This file could not be read. Try again from the list below.');
+  });
+  if(documents.some(d=>['queued','processing'].includes(d.status)))watchDocuments();
+  const latest=JSON.stringify(documents);
+  if(quiet&&latest===shownDocuments)return;
+  shownDocuments=latest;
   fill('docs',documents.map(d=>{
     const audience=el('select','compact');
     audience.append(...departmentOptions(d.allowed_groups[0]));
@@ -279,7 +376,9 @@ async function loadDocuments(){
       attempt(control,async()=>{await api(`/api/documents/${d.id}`,{method:'DELETE'});toast('Deleted');await loadDocuments()});
     },'btn small bad'));
     const note=d.warnings?` · ⚠ ${d.warnings}`:'';
-    return record(d.title,`Version ${d.current_version} · ${when(d.created_at)}${note}`,...controls);
+    const row=record(d.title,`Version ${d.current_version} · ${when(d.created_at)}${note}`,...controls);
+    row.prepend(fileTile(d.title));
+    return row;
   }),'No documents yet. Upload one above.');
   drawIcons();
 }
@@ -383,6 +482,7 @@ function stats(id,items){
 async function loadGuardrails(){
   const r=await api('/api/admin/guardrails');
   $('nemoStatus').textContent=r.nemo_enabled?'NeMo Guardrails is on, together with the built-in rules.':'NeMo Guardrails is off (no GROQ_API_KEY or disabled). Only the built-in rules apply.';
+  $('nemoStatus').classList.toggle('fine',r.nemo_enabled);
   stats('categories',r.categories.map(c=>[c.total,c.category.replaceAll('_',' ')]));
   stats('people',r.people.map(p=>[p.total,`${p.user_name} (${p.department})`]));
   $('eventRows').replaceChildren(...r.events.map(x=>{

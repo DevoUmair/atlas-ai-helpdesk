@@ -1,10 +1,16 @@
 """Chat, confirmation of actions, conversation history and feedback."""
+import json
+import logging
+import queue
+import threading
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.agent import graph
+from app.agent import graph, smalltalk
 from app.core.config import settings
 from app.core.db import connection
 from app.core.limits import idempotent, rate_limit
@@ -12,11 +18,12 @@ from app.guardrails import moderation, nemo
 from app.security.auth import Principal, principal
 from app.services import memory
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api')
 
 
 class Ask(BaseModel):
-    question: str = Field(min_length=3, max_length=2000)
+    question: str = Field(min_length=2, max_length=2000)  # "hi" is a valid message
     conversation_id: uuid.UUID | None = None
 
 
@@ -38,13 +45,15 @@ def _check_daily_budget(user: Principal):
         raise HTTPException(429, 'You have reached your daily question limit')
 
 
-@router.post('/chat')
-def ask(body: Ask, user: Principal = Depends(principal), idempotency_key: str | None = Header(default=None)):
-    rate_limit(f'chat:{user.subject}', settings().chat_per_minute)
-
+def _answer(body: Ask, user: Principal, idempotency_key: str | None, report=None):
     def handle():
-        _check_daily_budget(user)
         conversation_id = body.conversation_id or uuid.uuid4()
+        greeting = smalltalk.reply(body.question, user.name)
+        if greeting:  # nothing to search or check, so no model is called
+            memory.open_conversation(user, conversation_id)
+            memory.save_turn(user, conversation_id, body.question, greeting)
+            return {'answer': greeting, 'status': 'answered', 'sources': [], 'conversation_id': str(conversation_id)}
+        _check_daily_budget(user)
         try:
             category = moderation.check(body.question)
         except nemo.Unavailable as exc:
@@ -53,8 +62,8 @@ def ask(body: Ask, user: Principal = Depends(principal), idempotency_key: str | 
             warning = moderation.warning_text(category, moderation.record(user, category, body.question))
             return {'answer': warning, 'status': 'warning', 'sources': [], 'conversation_id': str(conversation_id)}
         memory.open_conversation(user, conversation_id)
-        history = memory.history(user, conversation_id)
-        result = graph.chat(user, body.question, history, str(uuid.uuid4()))
+        history = smalltalk.without(memory.history(user, conversation_id))
+        result = graph.chat(user, body.question, history, str(uuid.uuid4()), report)
         sources = [s['document_id'] for s in result['sources']]
         memory.save_turn(user, conversation_id, body.question, result['answer'], sources)
         if result['status'] == 'needs_confirmation':
@@ -66,6 +75,40 @@ def ask(body: Ask, user: Principal = Depends(principal), idempotency_key: str | 
         return {**result, 'conversation_id': str(conversation_id)}
 
     return idempotent(user.subject, 'chat', idempotency_key, body.model_dump(mode='json'), handle)
+
+
+@router.post('/chat')
+def ask(body: Ask, user: Principal = Depends(principal), idempotency_key: str | None = Header(default=None)):
+    rate_limit(f'chat:{user.subject}', settings().chat_per_minute)
+    return _answer(body, user, idempotency_key)
+
+
+@router.post('/chat/stream')
+def ask_with_progress(body: Ask, user: Principal = Depends(principal), idempotency_key: str | None = Header(default=None)):
+    """The same answer as /chat, sent as JSON lines: one per step, then the result or an error."""
+    rate_limit(f'chat:{user.subject}', settings().chat_per_minute)
+    events, started = queue.SimpleQueue(), time.monotonic()
+
+    def work():
+        try:
+            events.put({'result': _answer(body, user, idempotency_key, lambda step: events.put({'step': step}))})
+        except HTTPException as exc:
+            events.put({'error': exc.detail})
+        except Exception:
+            reference = uuid.uuid4().hex[:12]
+            log.exception('chat %s failed', reference)
+            events.put({'error': f'Something went wrong. Reference: {reference}'})
+        finally:
+            log.info('chat finished in %.0fms', (time.monotonic() - started) * 1000)
+            events.put(None)
+
+    def lines():
+        threading.Thread(target=work, daemon=True, name='chat').start()
+        for event in iter(events.get, None):
+            yield json.dumps(event, default=str) + '\n'
+
+    # A proxy such as Nginx would otherwise hold the steps back until the end.
+    return StreamingResponse(lines(), media_type='application/x-ndjson', headers={'X-Accel-Buffering': 'no'})
 
 
 @router.post('/actions/{action_id}/decision')

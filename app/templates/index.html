@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atlas | Enterprise Knowledge</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 6l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/static/css/styles.css?v=ui-6">
+<link rel="stylesheet" href="/static/css/styles.css?v=ui-7">
 <script>document.documentElement.dataset.theme=localStorage.getItem('atlas_theme')||'light'</script>
 </head>
-<body>
+<body data-assistant="{{ assistant }}">
 
 <div id="authView" class="auth hidden">
   <section class="auth-brand">
@@ -64,15 +64,15 @@
   </aside>
 
   <main>
-    <header><h2 id="heading">Chat</h2></header>
+    <header><h2 id="heading">Chat</h2><p id="subheading"></p></header>
 
     <section id="chatView" class="view chat">
       <div id="chatScroll">
         <div class="column">
           <div id="hero" class="hero">
-            <span class="mark large"><i data-lucide="sparkles"></i></span>
+            <span class="orb large"><i data-lucide="sparkles"></i></span>
             <h2 id="greeting">What can I help you find?</h2>
-            <p>Ask about company policy, check your leave, or report an IT problem.</p>
+            <p>I'm {{ assistant }}, your help desk assistant. Ask about company policy, check your leave, or report an IT problem.</p>
             <div class="suggestions">
               <button type="button" data-q="What is our leave policy?"><i data-lucide="calendar-days"></i><strong>Leave policy</strong><span>Days off and carry-forward</span></button>
               <button type="button" data-q="How many leave days do I have?"><i data-lucide="wallet"></i><strong>My balance</strong><span>Leave you have left</span></button>
@@ -100,7 +100,7 @@
           <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
         </label>
         <label class="inline">Department that can read this upload<select id="audience" required></select></label>
-        <p id="uploadStatus" class="notice hidden" role="status"></p>
+        <div id="uploads" aria-live="polite"></div>
         <div class="section-header"><h2>Library</h2><button type="button" class="btn refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
         <div id="docs"></div>
       </div>
@@ -108,8 +108,8 @@
 
     <section id="approvalsView" class="view page hidden">
       <div class="column wide-column">
-        <div class="section-header"><p class="muted">Nothing here takes effect until you decide.</p><button type="button" class="btn refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
-        <h2>New accounts</h2><div id="signups"></div>
+        <div class="section-header"><h2>New accounts</h2><button type="button" class="btn refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
+        <div id="signups"></div>
         <h2>Documents waiting to be published</h2><div id="reviews"></div>
         <h2>Leave requests</h2><div id="leave"></div>
         <h2>Open tickets</h2><div id="tickets"></div>
@@ -159,6 +159,6 @@
   </form>
 </dialog>
 <script src="/static/vendor/lucide.min.js"></script>
-<script src="/static/js/app.js?v=ui-6"></script>
+<script src="/static/js/app.js?v=ui-7"></script>
 </body>
 </html>
